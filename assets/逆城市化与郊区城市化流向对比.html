@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高中地理：逆城市化与郊区城市化流向对比</title>
+    <style>
+        /* 基础页面重置与居中渲染协议 */
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%; min-height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            background-color: #FAF7F2;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        /* 主画布协议 (强制) */
+        .container {
+            width: 960px; height: 660px; position: relative; overflow: hidden;
+            background: linear-gradient(to bottom, #89C4F4 0%, #E8F1F5 45%, #E2E8F0 100%);
+            box-shadow: 0 12px 48px rgba(0,0,0,0.15); border-radius: 12px;
+        }
+
+        svg { display: block; }
+
+        /* ======== 动画系统 ======== */
+        .flow-line { stroke-dasharray: 12, 8; animation: flowDash 8s linear infinite; }
+        .flow-line-slow { stroke-dasharray: 10, 8; animation: flowDash 12s linear infinite; }
+        @keyframes flowDash { to { stroke-dashoffset: -200; } }
+
+        /* 漂浮动画 (云朵) */
+        .float-cloud { animation: driftCloud 50s linear infinite; }
+        @keyframes driftCloud {
+            from { transform: translateX(-150px); }
+            to { transform: translateX(900px); }
+        }
+        
+        .float-obj {
+            transform-origin: center; transform-box: fill-box;
+            animation: floatUpDown 4s ease-in-out infinite;
+        }
+        @keyframes floatUpDown {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+            100% { transform: translateY(0); }
+        }
+
+        /* 交通工具动画 (严格解耦形变防乱飞) */
+        .car-anim-right { animation: driveRight 8s linear infinite; }
+        @keyframes driveRight {
+            0% { transform: translateX(-50px); opacity: 0;}
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateX(700px); opacity: 0; }
+        }
+        
+        .car-anim-left { animation: driveLeft 9s linear infinite; animation-delay: 2s; }
+        @keyframes driveLeft {
+            0% { transform: translateX(700px); opacity: 0;}
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateX(-50px); opacity: 0; }
+        }
+
+        /* 风力发电机旋转 */
+        .spin-slow {
+            transform-origin: center; transform-box: fill-box;
+            animation: spin 5s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* 烟囱烟尘 */
+        .smoke-puff {
+            transform-origin: center bottom; transform-box: fill-box;
+            animation: floatSmoke 4s ease-in-out infinite;
+        }
+        @keyframes floatSmoke {
+            0% { transform: translateY(0) scale(0.8); opacity: 0; }
+            20% { opacity: 0.6; }
+            100% { transform: translateY(-30px) scale(1.5); opacity: 0; }
+        }
+
+        /* 呼吸警示动画 (空心化 / 复兴) */
+        .pulse-opacity { animation: pulseOp 3s ease-in-out infinite; }
+        @keyframes pulseOp { 0% { opacity: 0.8; } 50% { opacity: 0.3; } 100% { opacity: 0.8; } }
+
+        /* 全局暂停状态类 */
+        .is-paused .flow-line, .is-paused .flow-line-slow, .is-paused .float-cloud, 
+        .is-paused .float-obj, .is-paused .car-anim-right, .is-paused .car-anim-left, 
+        .is-paused .spin-slow, .is-paused .smoke-puff, .is-paused .pulse-opacity {
+            animation-play-state: paused !important;
+        }
+
+        /* ======== 交互状态切换引擎 ======== */
+        .process-group {
+            transition: all 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+            opacity: 0; pointer-events: none;
+        }
+        .process-group.active { opacity: 1; pointer-events: auto; }
+
+        /* 场景状态控制 */
+        #city-decay-mask { opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
+        #city-renewal-glow { opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
+        
+        .mode-counter #city-decay-mask { opacity: 0.65; } /* 逆城市化：空心化 */
+        .mode-re #city-renewal-glow { opacity: 1; }       /* 再城市化：复兴发光 */
+
+        /* 节点悬浮互动 */
+        .node-group { cursor: pointer; }
+        .node-shape {
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-origin: center; transform-box: fill-box;
+        }
+        .node-group:hover .node-shape {
+            transform: scale(1.08); filter: drop-shadow(0 6px 12px rgba(0,0,0,0.25));
+        }
+
+        /* 标签基础样式 */
+        .label-bg {
+            fill: #FFFFFF; fill-opacity: 0.95; stroke: #CBD5E1; stroke-width: 1.5px; rx: 6px;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));
+        }
+
+        /* ======== UI 看板样式 (雾面玻璃) ======== */
+        .panel-wrapper { width: 100%; height: 100%; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.95); border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08); padding: 16px; display: flex; flex-direction: column;
+        }
+        .title-box h1 { margin: 0 0 4px 0; font-size: 19px; color: #1E293B; font-weight: 700; letter-spacing: 0.5px;}
+        .title-box p { margin: 0; font-size: 12px; color: #64748B; }
+
+        .control-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+        .action-btn {
+            background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;
+            padding: 10px 14px; cursor: pointer; text-align: left;
+            transition: all 0.2s ease; display: flex; align-items: center; justify-content: space-between;
+            color: #334155; font-size: 14px; font-weight: 600;
+        }
+        .action-btn:hover { background: #F1F5F9; border-color: #CBD5E1; transform: translateX(4px); }
+        .action-btn.active {
+            background: #4CC9F0; color: white; border-color: #4CC9F0;
+            box-shadow: 0 4px 12px rgba(76, 201, 240, 0.35);
+        }
+        .action-btn.active .icon-circle { background: rgba(255,255,255,0.3); }
+        .icon-circle { width: 26px; height: 26px; border-radius: 50%; background: #E2E8F0; display: flex; justify-content: center; align-items: center; font-size: 12px; transition: all 0.2s; }
+
+        .info-box { flex-grow: 1; background: rgba(241, 245, 249, 0.8); border-radius: 8px; padding: 16px; border: 1px solid #E2E8F0; overflow-y: auto; }
+        .info-box::-webkit-scrollbar { width: 5px; }
+        .info-box::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+        .info-title { font-size: 15px; font-weight: 700; color: #0F172A; margin: 0 0 8px 0; display: flex; align-items: center; gap: 6px; }
+        .info-title::before { content: ""; display: block; width: 4px; height: 14px; background: #4CC9F0; border-radius: 2px; }
+        .info-desc { font-size: 13px; line-height: 1.7; color: #334155; margin: 0; text-align: justify; }
+        .info-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+        .tag { font-size: 11px; padding: 4px 8px; background: #E2E8F0; color: #1E293B; border-radius: 4px; font-weight: 600;}
+    
+/* ================= 遮罩组件独立样式 ================= */
+.main-wrapper { display: flex !important; align-items: flex-start !important; gap: 20px !important; }
+.side-panel { display: flex !important; flex-direction: column !important; gap: 15px !important; }
+.mask-controls-box { background-color: #FAF7F2 !important; padding: 12px 8px !important; border-radius: 10px !important; border: 1px solid #E5D5C5 !important; box-shadow: 0 4px 16px rgba(92, 74, 61, 0.08) !important; display: flex !important; flex-direction: column !important; gap: 8px !important; width: 48px !important; align-items: center !important; }
+.mask-title { font-size: 12px !important; font-weight: 600 !important; color: #5C4A3D !important; text-align: center !important; margin-bottom: 2px !important; letter-spacing: 1px !important; line-height: 1 !important; }
+.mask-controls-box .html-btn { appearance: none !important; -webkit-appearance: none !important; width: 32px !important; height: 32px !important; border: none !important; border-radius: 6px !important; cursor: pointer !important; transition: all 0.2s ease !important; display: flex !important; align-items: center !important; justify-content: center !important; padding: 0 !important; position: relative !important; left: auto !important; top: auto !important; right: auto !important; bottom: auto !important; }
+.mask-controls-box .html-btn:active { transform: translateY(2px) !important; }
+.mask-controls-box .btn-add { background-color: #5C4A3D !important; color: #FFFFFF !important; box-shadow: 0 2px 6px rgba(92, 74, 61, 0.2) !important; }
+.mask-controls-box .btn-add:hover { background-color: #4A3A2E !important; }
+.mask-controls-box .btn-toggle { background-color: #FFFFFF !important; color: #5C4A3D !important; border: 1px solid #5C4A3D !important; }
+.mask-controls-box .btn-toggle:hover { background-color: #F5EBE0 !important; }
+.mask-controls-box .btn-clear { background-color: #FFFFFF !important; color: #5C4A3D !important; border: 1px solid #5C4A3D !important; }
+.mask-controls-box .btn-clear:hover { background-color: #F5EBE0 !important; }
+.mask-controls-box .btn-icon { width: 16px !important; height: 16px !important; display: block !important; fill: currentColor !important; stroke: none !important; background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; pointer-events: none !important; }
+.mask-controls-box .btn-icon * { fill: currentColor !important; stroke: none !important; }
+#maskToggleBtn .icon-eye-closed { display: none !important; }
+#maskToggleBtn[data-state="hidden"] .icon-eye-open { display: none !important; }
+#maskToggleBtn[data-state="hidden"] .icon-eye-closed { display: block !important; }
+.draggable-mask { cursor: move; }
+
+/* ================= 主画布通用遮罩样式 ================= */
+.download-mask-shell { display: flex !important; align-items: flex-start !important; gap: 20px !important; }
+.download-mask-toolbar { display: flex !important; flex-direction: column !important; gap: 15px !important; }
+.download-mask-controls { background-color: #FAF7F2 !important; padding: 12px 8px !important; border-radius: 10px !important; border: 1px solid #E5D5C5 !important; box-shadow: 0 4px 16px rgba(92, 74, 61, 0.08) !important; display: flex !important; flex-direction: column !important; gap: 8px !important; width: 48px !important; align-items: center !important; }
+.download-mask-title { font-size: 12px !important; font-weight: 600 !important; color: #5C4A3D !important; text-align: center !important; margin-bottom: 2px !important; letter-spacing: 1px !important; line-height: 1 !important; }
+.download-mask-controls .html-btn { appearance: none !important; -webkit-appearance: none !important; width: 32px !important; height: 32px !important; border: none !important; border-radius: 6px !important; cursor: pointer !important; transition: all 0.2s ease !important; display: flex !important; align-items: center !important; justify-content: center !important; padding: 0 !important; position: relative !important; left: auto !important; top: auto !important; right: auto !important; bottom: auto !important; }
+.download-mask-controls .html-btn:active { transform: translateY(2px) !important; }
+.download-mask-controls .btn-add { background-color: #5C4A3D !important; color: #FFFFFF !important; box-shadow: 0 2px 6px rgba(92, 74, 61, 0.2) !important; }
+.download-mask-controls .btn-add:hover { background-color: #4A3A2E !important; }
+.download-mask-controls .btn-toggle,
+.download-mask-controls .btn-clear { background-color: #FFFFFF !important; color: #5C4A3D !important; border: 1px solid #5C4A3D !important; }
+.download-mask-controls .btn-toggle:hover,
+.download-mask-controls .btn-clear:hover { background-color: #F5EBE0 !important; }
+.download-mask-controls .btn-icon { width: 16px !important; height: 16px !important; display: block !important; fill: currentColor !important; stroke: none !important; background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; pointer-events: none !important; }
+.download-mask-controls .btn-icon * { fill: currentColor !important; stroke: none !important; }
+#downloadMaskToggleBtn .icon-eye-closed { display: none !important; }
+#downloadMaskToggleBtn[data-state="hidden"] .icon-eye-open { display: none !important; }
+#downloadMaskToggleBtn[data-state="hidden"] .icon-eye-closed { display: block !important; }
+[data-mask-stage-root="true"] { position: relative !important; overflow: hidden !important; }
+[data-mask-overlay="true"] { position: absolute !important; inset: 0 !important; z-index: 2147483000 !important; pointer-events: none !important; overflow: hidden !important; }
+[data-mask-overlay="true"][data-hidden="true"] { display: none !important; }
+.download-mask-block { position: absolute !important; background: #FFFFFF !important; border-radius: 8px !important; border: 1px solid #E5D5C5 !important; box-shadow: 0 6px 20px rgba(92, 74, 61, 0.16) !important; pointer-events: auto !important; cursor: move !important; user-select: none !important; touch-action: none !important; min-width: 30px !important; min-height: 30px !important; }
+.download-mask-handle { position: absolute !important; right: 0 !important; bottom: 0 !important; width: 16px !important; height: 16px !important; cursor: nwse-resize !important; background: linear-gradient(135deg, transparent 48%, #C4B5A5 48%, #C4B5A5 70%, transparent 70%) !important; border-bottom-right-radius: 8px !important; touch-action: none !important; }
+
+/* ================= 暂停交互样式 ================= */
+html.svgzhenli-paused *,
+body.svgzhenli-paused * {
+  animation-play-state: paused !important;
+}
+[data-svgzhenli-pause-hint="true"] {
+  position: fixed !important;
+  left: 50% !important;
+  bottom: 12px !important;
+  transform: translateX(-50%) !important;
+  z-index: 2147483200 !important;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(229, 213, 197, 0.9) !important;
+  background: rgba(250, 247, 242, 0.82) !important;
+  color: rgba(92, 74, 61, 0.78) !important;
+  font: 500 11px/1.2 -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif !important;
+  letter-spacing: 0.02em !important;
+  box-shadow: 0 10px 30px rgba(92, 74, 61, 0.1) !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+}
+[data-svgzhenli-pause-floating-shell="true"] {
+  position: fixed !important;
+  left: 50% !important;
+  bottom: 18px !important;
+  transform: translateX(-50%) !important;
+  z-index: 2147483250 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  align-items: flex-end !important;
+  pointer-events: none !important;
+}
+[data-svgzhenli-pause-floating-shell="true"][data-svgzhenli-pause-placement="bottom-right"] {
+  left: auto !important;
+  right: 18px !important;
+  transform: none !important;
+}
+[data-svgzhenli-pause-floating-shell="true"][data-svgzhenli-pause-placement="bottom-center"] {
+  align-items: center !important;
+}
+[data-svgzhenli-pause-floating-shell="true"] [data-svgzhenli-pause-btn="true"] {
+  pointer-events: auto !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 6px !important;
+  border: 1px solid rgba(229, 213, 197, 0.95) !important;
+  background: #FFFFFF !important;
+  color: #5C4A3D !important;
+  box-shadow: 0 4px 16px rgba(92, 74, 61, 0.08) !important;
+}
+[data-svgzhenli-pause-floating-shell="true"] [data-svgzhenli-pause-btn="true"]:hover {
+  background: #F5EBE0 !important;
+}
+[data-svgzhenli-pause-floating-shell="true"] .btn-icon {
+  width: 18px !important;
+  height: 18px !important;
+}
+.mask-controls-box [data-svgzhenli-pause-btn="true"],
+.download-mask-controls [data-svgzhenli-pause-btn="true"] {
+  background-color: #FFFFFF !important;
+  color: #5C4A3D !important;
+  border: 1px solid #5C4A3D !important;
+}
+.mask-controls-box [data-svgzhenli-pause-btn="true"]:hover,
+.download-mask-controls [data-svgzhenli-pause-btn="true"]:hover {
+  background-color: #F5EBE0 !important;
+}
+[data-svgzhenli-pause-btn="true"] .icon-play {
+  display: none !important;
+}
+[data-svgzhenli-pause-btn="true"][data-svgzhenli-pause-mode="paused"] .icon-pause {
+  display: none !important;
+}
+[data-svgzhenli-pause-btn="true"][data-svgzhenli-pause-mode="paused"] .icon-play {
+  display: block !important;
+}
+
+</style>
+<meta name="svgzhenli-download-trace" content="⁠⁢⁠​‌‌‌‌​‌‌​​‌​​​‌​​‌‌‌​‌‌​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌‌‌​‌​​​‌‌​​​‌​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌‌​‌​‌​‌‌​‌​​‌​‌‌​​‌​​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​​‌​​​‌‌​​​‌‌​‌‌​​‌​​​​‌‌​​‌​​​‌‌​‌​‌​​‌‌​​‌​​‌‌​​​‌‌​​‌‌‌​​‌​​‌​‌‌​‌​‌‌​​​​‌​‌‌​​​‌​​​‌‌​‌​​​‌‌​​​‌‌​​‌​‌‌​‌​​‌‌​‌​​​‌‌​​​‌​​​‌‌​​‌​​​‌‌​​‌​​​‌​‌‌​‌​​‌‌‌​​​​​‌‌​‌​​​​‌‌​​​‌​​‌‌​​​​​​‌​‌‌​‌​​‌‌​‌‌​​​‌‌‌​​‌​​‌‌​‌​‌​​‌‌​​​​​​‌‌​‌​​​‌‌​​‌​​​​‌‌‌​​‌​​‌‌‌​​​​​‌‌​‌‌​​​‌‌‌​​​​‌‌​​​‌‌​​‌‌​​‌​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​​​​‌​‌‌​‌​​‌​‌‌​​‌​​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​​​‌‌​‌‌​​‌​‌​​‌‌​​​‌​​‌‌​‌​​​‌‌​​‌​‌​‌‌​​​​‌​‌‌​​‌​​​​‌‌​​‌‌​​‌​‌‌​‌​​‌‌​‌‌​​‌‌​​​​‌​​‌‌​​​​​‌‌​​​‌​​​‌​‌‌​‌​​‌‌​‌​​​​‌‌​​‌​​​‌‌​‌​‌​​‌‌​​​​​​‌​‌‌​‌​‌‌​​​​‌​​‌‌​‌‌‌​‌‌​​​​‌​​‌‌​‌​‌​​‌​‌‌​‌​‌‌​​‌‌​​‌‌​​‌​‌​‌‌​​​​‌​‌‌​​​‌‌​​‌‌​‌‌​​‌‌​​​‌‌​​‌‌​​‌​​‌‌​​‌​‌​​‌‌​‌‌​​​‌‌​‌​‌​​‌‌​​‌‌​​‌‌​‌‌​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​‌‌​‌​‌‌​‌‌‌‌​‌‌​​‌​​​‌‌​​‌​‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​‌‌​‌​‌‌​​​​‌​‌‌‌​​‌‌​‌‌​‌​‌‌​‌‌​​‌​‌​‌‌​​‌​​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌‌​‌​​​‌‌‌​​‌‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​​‌‌​​‌​​​‌‌​​​​​​‌‌​​‌​​​‌‌​‌‌​​​‌​‌‌​‌​​‌‌​​​​​​‌‌​‌​​​​‌​‌‌​‌​​‌‌​​‌​​​‌‌‌​​​​‌​‌​‌​​​​‌‌​​​​​​‌‌​​‌‌​​‌‌‌​‌​​​‌‌​​‌‌​​‌‌‌​​​​​‌‌‌​‌​​​‌‌​‌​‌​​‌‌​‌‌​​​‌​‌‌‌​​​‌‌​​​​​​‌‌‌​​​​​‌‌‌​​​​‌​‌‌​‌​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​​​‌‌​‌‌‌​​‌‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​​‌‌​​​​​‌‌‌​​‌​​‌‌​‌‌‌‌​​‌‌​​​​​​‌‌‌​​‌​​‌‌​‌​‌​‌‌‌​​​‌​​‌​​​‌​​‌‌‌‌‌​‌⁠⁣⁠" data-download-trace="head-meta"></head>
+<body>
+
+    <div class="download-mask-shell"><div class="container mode-urban" id="app-container" data-stage="main" data-stage-width="960" data-stage-height="660" data-render-kind="svg" data-mask-stage-root="true" style="position: relative; overflow: hidden;">
+        
+        <svg id="mainSVG" width="100%" height="100%" viewBox="0 0 960 660">
+            <defs>
+                <!-- 箭头标识 -->
+                <marker id="arrow-urban" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E88E5"></path>
+                </marker>
+                <marker id="arrow-sub" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#F39C12"></path>
+                </marker>
+                <marker id="arrow-counter" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#8E44AD"></path>
+                </marker>
+                <marker id="arrow-re" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#E63946"></path>
+                </marker>
+
+                <!-- 阴影与发光滤镜 -->
+                <filter id="shadow-md">
+                    <feDropShadow dx="0" dy="5" stdDeviation="5" flood-opacity="0.15"></feDropShadow>
+                </filter>
+                <filter id="glow-gold" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="8" result="blur"></feGaussianBlur>
+                    <feFlood flood-color="#FFD54F" flood-opacity="0.8" result="glowColor"></feFlood>
+                    <feComposite in="glowColor" in2="blur" operator="in" result="glow"></feComposite>
+                    <feMerge><feMergeNode in="glow"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+                </filter>
+
+                <!-- 背景区域渐变 -->
+                <linearGradient id="zone1-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#E2E8F0" stop-opacity="0"></stop>
+                    <stop offset="100%" stop-color="#94A3B8" stop-opacity="0.3"></stop>
+                </linearGradient>
+                <linearGradient id="zone2-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#FEF3C7" stop-opacity="0"></stop>
+                    <stop offset="100%" stop-color="#FCD34D" stop-opacity="0.3"></stop>
+                </linearGradient>
+                <linearGradient id="zone3-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#DCFCE7" stop-opacity="0"></stop>
+                    <stop offset="100%" stop-color="#86EFAC" stop-opacity="0.3"></stop>
+                </linearGradient>
+
+                <!-- CBD 建筑渐变 -->
+                <linearGradient id="cbd-glass1" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#4FC3F7"></stop>
+                    <stop offset="100%" stop-color="#0288D1"></stop>
+                </linearGradient>
+                <linearGradient id="cbd-glass2" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#29B6F6"></stop>
+                    <stop offset="100%" stop-color="#01579B"></stop>
+                </linearGradient>
+
+                <!-- 建筑纹理 -->
+                <pattern id="pat-cbd-win" width="12" height="15" patternUnits="userSpaceOnUse">
+                    <rect x="2" y="2" width="3" height="5" fill="#E1F5FE" opacity="0.9"></rect>
+                    <rect x="7" y="2" width="3" height="5" fill="#E1F5FE" opacity="0.9"></rect>
+                    <rect x="2" y="9" width="3" height="5" fill="#E1F5FE" opacity="0.9"></rect>
+                    <rect x="7" y="9" width="3" height="5" fill="#E1F5FE" opacity="0.9"></rect>
+                </pattern>
+                <pattern id="pat-res-win" width="10" height="12" patternUnits="userSpaceOnUse">
+                    <rect x="2" y="2" width="6" height="4" fill="#CFD8DC"></rect>
+                    <rect x="2" y="8" width="6" height="4" fill="#CFD8DC"></rect>
+                </pattern>
+                <pattern id="pat-ind-roof" width="20" height="15" patternUnits="userSpaceOnUse">
+                    <path d="M0,15 L10,0 L10,15 L20,0 L20,15" fill="none" stroke="#78909C" stroke-width="2"></path>
+                </pattern>
+            </defs>
+
+            <!-- ================= 1. 物理空间环境层 ================= -->
+            <g id="layer-landscape">
+                <!-- 动态云朵与天空点缀 -->
+                <g class="float-cloud" transform="translate(50, 40)">
+                    <path d="M0,20 Q10,5 30,20 Q50,0 70,20 Q90,10 100,30 L0,30 Z" fill="#FFFFFF" opacity="0.9"></path>
+                </g>
+                <g class="float-cloud" transform="translate(250, 80)" style="animation-duration: 35s; animation-delay: -15s;">
+                    <path d="M0,15 Q15,0 35,15 Q50,5 65,15 Q80,10 90,25 L0,25 Z" fill="#FFFFFF" opacity="0.7"></path>
+                </g>
+                <g class="float-cloud" transform="translate(-100, 100)" style="animation-duration: 50s; animation-delay: -5s;">
+                    <path d="M0,20 Q10,5 30,20 Q50,0 70,20 Q90,10 100,30 L0,30 Z" fill="#FFFFFF" opacity="0.8"></path>
+                </g>
+                
+                <!-- 远山剪影层次 -->
+                <path d="M420,480 L520,360 L660,480 Z" fill="#CFD8DC" opacity="0.6"></path>
+                <path d="M480,480 L600,330 L720,480 Z" fill="#B0BEC5" opacity="0.4"></path>
+
+                <!-- 三大地理空间分区基底 (严格分割线) -->
+                <rect x="0" y="280" width="240" height="380" fill="url(#zone1-grad)"></rect>
+                <line x1="240" y1="180" x2="240" y2="600" stroke="#94A3B8" stroke-width="2" stroke-dasharray="8,6" opacity="0.7"></line>
+                
+                <rect x="240" y="280" width="220" height="380" fill="url(#zone2-grad)"></rect>
+                <line x1="460" y1="180" x2="460" y2="600" stroke="#94A3B8" stroke-width="2" stroke-dasharray="8,6" opacity="0.7"></line>
+                
+                <rect x="460" y="280" width="200" height="380" fill="url(#zone3-grad)"></rect>
+
+                <!-- 地表指示看板 -->
+                <rect x="70" y="605" width="100" height="28" rx="6" fill="#475569" filter="url(#shadow-md)"></rect>
+                <text x="120" y="624" font-size="14" fill="#FFF" font-weight="bold" text-anchor="middle">市中心 (CBD)</text>
+                
+                <rect x="300" y="605" width="100" height="28" rx="6" fill="#D4AC0D" filter="url(#shadow-md)"></rect>
+                <text x="350" y="624" font-size="14" fill="#FFF" font-weight="bold" text-anchor="middle">城市近郊区</text>
+                
+                <rect x="510" y="605" width="100" height="28" rx="6" fill="#2E7D32" filter="url(#shadow-md)"></rect>
+                <text x="560" y="624" font-size="14" fill="#FFF" font-weight="bold" text-anchor="middle">乡村与卫星城</text>
+
+                <!-- 高级马路与地基 -->
+                <rect x="0" y="555" width="660" height="35" fill="#616161"></rect>
+                <line x1="0" y1="555" x2="660" y2="555" stroke="#9E9E9E" stroke-width="3"></line>
+                <line x1="0" y1="572" x2="660" y2="572" stroke="#FFF" stroke-width="3" stroke-dasharray="20,15" opacity="0.8"></line>
+                <rect x="0" y="590" width="660" height="70" fill="#A1887F"></rect>
+                <line x1="0" y1="590" x2="660" y2="590" stroke="#5D4037" stroke-width="4"></line>
+            </g>
+
+            <!-- ================= 2. 空间景观建筑层 (高精度重绘) ================= -->
+            <g id="layer-buildings">
+                
+                <!-- 【区域1：市中心】 -->
+                <g transform="translate(0, 0)">
+                    <!-- 复兴发光底座 (再城市化时亮起) -->
+                    <rect id="city-renewal-glow" x="20" y="220" width="200" height="330" fill="none" filter="url(#glow-gold)"></rect>
+
+                    <!-- 地标塔楼 (东方明珠/哈利法塔式缩影) -->
+                    <path class="node-shape" d="M125,230 L135,320 L145,555 L105,555 L115,320 Z" fill="url(#cbd-glass2)" filter="url(#shadow-md)"></path>
+                    <rect class="node-shape" x="124" y="190" width="2" height="40" fill="#B0BEC5"></rect>
+                    <circle class="node-shape" cx="125" cy="320" r="15" fill="#0288D1"></circle>
+
+                    <!-- 摩天大楼 1 -->
+                    <rect class="node-shape" x="35" y="300" width="45" height="255" fill="url(#cbd-glass1)" filter="url(#shadow-md)"></rect>
+                    <rect class="node-shape" x="35" y="300" width="45" height="255" fill="url(#pat-cbd-win)"></rect>
+                    <polygon points="35,300 57.5,270 80,300" fill="#0277BD"></polygon>
+                    
+                    <!-- 摩天大楼 2 -->
+                    <rect class="node-shape" x="155" y="340" width="50" height="215" fill="url(#cbd-glass2)" filter="url(#shadow-md)"></rect>
+                    <rect class="node-shape" x="155" y="340" width="50" height="215" fill="url(#pat-cbd-win)"></rect>
+
+                    <!-- 衰退遮罩与文字 (逆城市化时显现) -->
+                    <rect id="city-decay-mask" x="20" y="260" width="200" height="300" fill="#212121"></rect>
+                    <g id="decay-text-group" class="pulse-opacity" style="opacity: 0; pointer-events: none; transition: opacity 0.5s;">
+                        <rect x="65" y="420" width="120" height="32" rx="4" fill="#B71C1C" filter="url(#shadow-md)"></rect>
+                        <text x="125" y="442" font-size="15" fill="#FFF" font-weight="bold" text-anchor="middle">市中心空心化</text>
+                    </g>
+                </g>
+
+                <!-- 【区域2：近郊区】 -->
+                <g transform="translate(0, 0)">
+                    <!-- 密集住宅/安置房 -->
+                    <rect class="node-shape" x="260" y="430" width="55" height="125" fill="#F5F5F5" stroke="#B0BEC5" stroke-width="1.5" filter="url(#shadow-md)"></rect>
+                    <rect class="node-shape" x="260" y="430" width="55" height="125" fill="url(#pat-res-win)"></rect>
+                    <polygon points="255,430 287.5,410 320,430" fill="#EF5350"></polygon>
+                    
+                    <!-- 锯齿形厂房与烟囱 -->
+                    <rect class="node-shape" x="340" y="460" width="80" height="95" fill="#CFD8DC" filter="url(#shadow-md)"></rect>
+                    <rect class="node-shape" x="340" y="445" width="80" height="15" fill="url(#pat-ind-roof)"></rect>
+                    
+                    <rect x="390" y="380" width="12" height="80" fill="#9E9E9E"></rect> <!-- 烟囱主体 -->
+                    <g transform="translate(396, 380)">
+                        <circle class="smoke-puff" cx="0" cy="0" r="10" fill="#B0BEC5" style="animation-delay: 0s;"></circle>
+                        <circle class="smoke-puff" cx="-5" cy="-10" r="15" fill="#CFD8DC" style="animation-delay: 1.5s;"></circle>
+                    </g>
+                    
+                    <!-- 货运卡车 -->
+                    <rect x="345" y="535" width="25" height="15" fill="#F57C00"></rect>
+                    <rect x="370" y="540" width="10" height="10" fill="#E65100"></rect>
+                    <circle cx="355" cy="552" r="3" fill="#212121"></circle>
+                    <circle cx="375" cy="552" r="3" fill="#212121"></circle>
+                </g>
+
+                <!-- 【区域3：乡村与卫星城】 -->
+                <g transform="translate(0, 0)">
+                    <!-- 风力发电机 (代表优质生态与基建) -->
+                    <g transform="translate(480, 420)">
+                        <rect x="-2" y="0" width="4" height="60" fill="#B0BEC5"></rect>
+                        <g class="spin-slow">
+                            <circle cx="0" cy="0" r="3" fill="#78909C"></circle>
+                            <path d="M0,-3 L5,-25 L-5,-25 Z" fill="#ECEFF1"></path>
+                            <path d="M0,-3 L5,-25 L-5,-25 Z" fill="#ECEFF1" transform="rotate(120)"></path>
+                            <path d="M0,-3 L5,-25 L-5,-25 Z" fill="#ECEFF1" transform="rotate(240)"></path>
+                        </g>
+                    </g>
+
+                    <!-- 森林绿化 -->
+                    <circle cx="510" cy="530" r="28" fill="#81C784" filter="url(#shadow-md)"></circle>
+                    <circle cx="495" cy="545" r="20" fill="#4CAF50"></circle>
+                    <rect x="507" y="540" width="6" height="15" fill="#5D4037"></rect>
+
+                    <!-- 精美独立别墅 -->
+                    <rect class="node-shape" x="540" y="500" width="45" height="55" fill="#FFF3E0" stroke="#FFCC80" stroke-width="1.5" filter="url(#shadow-md)"></rect>
+                    <polygon points="535,500 562.5,475 590,500" fill="#FFB300"></polygon>
+                    <rect x="555" y="535" width="15" height="20" fill="#8D6E63"></rect>
+                    <rect x="545" y="510" width="10" height="10" fill="#E1F5FE"></rect>
+                    <rect x="570" y="510" width="10" height="10" fill="#E1F5FE"></rect>
+
+                    <!-- 生态湖泊/自然 -->
+                    <ellipse cx="620" cy="545" rx="35" ry="10" fill="#4DD0E1" opacity="0.8"></ellipse>
+                    
+                    <!-- 太阳优质标志 -->
+                    <g class="float-obj" transform="translate(590, 360)">
+                        <circle cx="0" cy="0" r="20" fill="#FFCA28" filter="url(#shadow-md)"></circle>
+                        <circle cx="0" cy="0" r="12" fill="#FFF59D"></circle>
+                        <text x="0" y="36" font-size="12" fill="#E65100" font-weight="bold" text-anchor="middle">优质人居环境</text>
+                    </g>
+                </g>
+
+                <!-- 【彻底修复：物理层隔离的马路汽车动画】 -->
+                <g transform="translate(0, 560)">
+                    <g class="car-anim-right">
+                        <!-- 私家车 -->
+                        <rect x="0" y="0" width="22" height="10" rx="3" fill="#E63946" filter="url(#shadow-md)"></rect>
+                        <circle cx="5" cy="10" r="3.5" fill="#212121"></circle>
+                        <circle cx="17" cy="10" r="3.5" fill="#212121"></circle>
+                        <rect x="5" y="-5" width="12" height="5" fill="#81D4FA"></rect>
+                    </g>
+                </g>
+                <g transform="translate(0, 576)">
+                    <g class="car-anim-left">
+                        <!-- SUV/客车 -->
+                        <rect x="0" y="0" width="26" height="10" rx="2" fill="#1E88E5" filter="url(#shadow-md)"></rect>
+                        <circle cx="6" cy="10" r="3.5" fill="#212121"></circle>
+                        <circle cx="20" cy="10" r="3.5" fill="#212121"></circle>
+                        <rect x="3" y="-6" width="20" height="6" rx="1" fill="#E1F5FE"></rect>
+                    </g>
+                </g>
+            </g>
+
+            <!-- ================= 3. 动态数据流向层 (核心考点网络) ================= -->
+            
+            <!-- 【模式1：城市化 Urbanization】 -->
+            <g id="flow-urban" class="process-group">
+                <path class="flow-line" d="M 520,450 Q 350,300 140,430" fill="none" stroke="#1E88E5" stroke-width="4.5" marker-end="url(#arrow-urban)"></path>
+                
+                <g transform="translate(350, 345)">
+                    <g class="node-group">
+                        <rect class="label-bg" x="-80" y="-18" width="160" height="36" stroke="#1E88E5"></rect>
+                        <text font-size="14" fill="#1565C0" font-weight="bold" text-anchor="middle" y="4">大量人口向市中心集聚</text>
+                    </g>
+                </g>
+            </g>
+
+            <!-- 【模式2：郊区城市化 Suburbanization】 -->
+            <g id="flow-suburban" class="process-group">
+                <!-- 人口外迁 -->
+                <path class="flow-line" d="M 120,380 Q 220,270 300,410" fill="none" stroke="#F39C12" stroke-width="4.5" marker-end="url(#arrow-sub)"></path>
+                <!-- 产业外迁 -->
+                <path class="flow-line" d="M 140,460 Q 240,400 320,480" fill="none" stroke="#E67E22" stroke-width="3" stroke-dasharray="6,4" marker-end="url(#arrow-sub)"></path>
+                
+                <g transform="translate(220, 250)">
+                    <g class="node-group">
+                        <rect class="label-bg" x="-75" y="-22" width="150" height="44" stroke="#F39C12"></rect>
+                        <text font-size="14" fill="#D35400" font-weight="bold" text-anchor="middle" y="-2">人口、商业向外蔓延</text>
+                        <text font-size="11" fill="#7F8C8D" font-weight="bold" text-anchor="middle" y="15">(避开拥挤/寻找廉价土地)</text>
+                    </g>
+                </g>
+                
+                <g transform="translate(240, 400)">
+                    <g class="node-group">
+                        <rect class="label-bg" x="-45" y="-14" width="90" height="28" stroke="#E67E22"></rect>
+                        <text font-size="13" fill="#D35400" font-weight="bold" text-anchor="middle" y="4">工业外迁</text>
+                    </g>
+                </g>
+            </g>
+
+            <!-- 【模式3：逆城市化 Counter-urbanization】 -->
+            <g id="flow-counter" class="process-group">
+                <!-- 从市中心直接跨越到乡村 (富裕阶层) -->
+                <path class="flow-line-slow" d="M 110,260 Q 320,80 550,450" fill="none" stroke="#8E44AD" stroke-width="5" marker-end="url(#arrow-counter)"></path>
+                <!-- 从郊区到乡村 -->
+                <path class="flow-line" d="M 320,400 Q 420,320 500,480" fill="none" stroke="#9B59B6" stroke-width="3.5" marker-end="url(#arrow-counter)"></path>
+                
+                <g transform="translate(320, 140)">
+                    <g class="node-group float-obj">
+                        <rect class="label-bg" x="-95" y="-22" width="190" height="44" stroke="#8E44AD" fill="#F3E5F5"></rect>
+                        <text font-size="14" fill="#4A235A" font-weight="bold" text-anchor="middle" y="-2">人口向乡村/小城镇回流</text>
+                        <text font-size="11" fill="#7F8C8D" font-weight="bold" text-anchor="middle" y="15">(追求优质环境与独栋生活)</text>
+                    </g>
+                </g>
+
+                <g transform="translate(420, 310)">
+                    <g class="node-group float-obj">
+                        <rect class="label-bg" x="-85" y="-14" width="170" height="28" stroke="#9B59B6"></rect>
+                        <text font-size="12" fill="#6A1B9A" font-weight="bold" text-anchor="middle" y="4">乡村基建/现代交通极大改善</text>
+                    </g>
+                </g>
+            </g>
+
+            <!-- 【模式4：再城市化 Re-urbanization】 -->
+            <g id="flow-re" class="process-group">
+                <!-- 从乡村/郊区流回市中心 (人才回流) -->
+                <path class="flow-line" d="M 540,380 Q 350,180 130,280" fill="none" stroke="#E63946" stroke-width="5" marker-end="url(#arrow-re)"></path>
+                
+                <g transform="translate(350, 220)">
+                    <g class="node-group float-obj">
+                        <rect class="label-bg" x="-85" y="-22" width="170" height="44" stroke="#E63946" fill="#FFEBEE"></rect>
+                        <text font-size="14" fill="#B71C1C" font-weight="bold" text-anchor="middle" y="-2">年轻人重新回流市中心</text>
+                        <text font-size="11" fill="#7F8C8D" font-weight="bold" text-anchor="middle" y="15">(高新产业引导、旧城复兴)</text>
+                    </g>
+                </g>
+            </g>
+
+            <!-- 底部防晕眩提示 -->
+            <text x="330" y="645" font-size="13" fill="#94A3B8" text-anchor="middle" letter-spacing="1">按 [空格键 Space] 随时冻结/恢复演示动画</text>
+
+            <!-- ================= 4. UI 数据看板层 (右侧 300px) ================= -->
+            <foreignObject x="660" y="0" width="300" height="660">
+                <div xmlns="http://www.w3.org/1999/xhtml" class="panel-wrapper">
+                    <div class="glass-card" style="flex-grow: 1;">
+                        
+                        <div class="title-box">
+                            <h1>城市化进程阶段演变</h1>
+                            <p>人口与产业流向高阶空间剖面图</p>
+                        </div>
+
+                        <div class="control-list" id="ui-controls">
+                            <button class="action-btn active" data-target="urban">
+                                <span>1. 城市化 (初/中期)</span>
+                                <div class="icon-circle" style="color:#1E88E5;">集聚</div>
+                            </button>
+                            <button class="action-btn" data-target="suburban">
+                                <span>2. 郊区城市化 (中期加速)</span>
+                                <div class="icon-circle" style="color:#F39C12;">外延</div>
+                            </button>
+                            <button class="action-btn" data-target="counter">
+                                <span>3. 逆城市化 (后期成熟)</span>
+                                <div class="icon-circle" style="color:#8E44AD;">回流</div>
+                            </button>
+                            <button class="action-btn" data-target="re">
+                                <span>4. 再城市化 (衰退后复兴)</span>
+                                <div class="icon-circle" style="color:#E63946;">重聚</div>
+                            </button>
+                        </div>
+
+                        <div style="height: 12px;"></div>
+
+                        <div class="info-box" id="info-display">
+                            <!-- JS动态填充区域 -->
+                        </div>
+
+                    </div>
+                </div>
+            </foreignObject>
+
+        </svg>
+    <div data-mask-overlay="true"></div></div><div class="download-mask-toolbar" data-mask-toolbar-root="true">
+    <div class="download-mask-controls">
+      <div class="download-mask-title">遮挡</div>
+      <button type="button" class="html-btn btn-add" onclick="addMask()" title="增加遮罩">
+        <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"></path></svg>
+      </button>
+      <button type="button" id="downloadMaskToggleBtn" class="html-btn btn-toggle" onclick="toggleMasksVisibility()" title="显示/隐藏遮罩">
+        <svg class="btn-icon icon-eye-open" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M12 5c-7 0-11 7-11 7s4 7 11 7 11-7 11-7-4-7-11-7zM12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM12 11a1 1 0 1 1 0 2a1 1 0 0 1 0-2z"></path>
+        </svg>
+        <svg class="btn-icon icon-eye-closed" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M12 5c-7 0-11 7-11 7s4 7 11 7 11-7 11-7-4-7-11-7zM12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM12 11a1 1 0 1 1 0 2a1 1 0 0 1 0-2z"></path>
+          <path d="M4 3L3 4l17 17 1-1L4 3z"></path>
+        </svg>
+      </button>
+      <button type="button" class="html-btn btn-clear" onclick="clearMasks()" title="清空遮罩">
+        <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.36,2.72l1.42,1.42l-5.72,5.71c1.07,1.54,1.22,3.39,0.32,4.59l-6.32-6.32c1.2-0.9,3.05-0.75,4.59,0.32L19.36,2.72z M5.93,17.57c-2.01-2.01-3.24-4.41-3.58-6.65l4.88-2.09l7.44,7.44l-2.09,4.88C10.34,20.81,7.94,19.58,5.93,17.57z M3.63,21.93l-1.63-1.63l4.09-4.09l1.61,1.61L3.63,21.93z"></path></svg>
+      </button>
+    <button type="button" class="html-btn btn-toggle" data-svgzhenli-pause-btn="true" data-svgzhenli-pause-mode="running" title="暂停/恢复动画" aria-label="暂停或恢复动画">
+  <svg class="btn-icon icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"></path></svg>
+  <svg class="btn-icon icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+</button></div>
+  </div></div>
+
+    <script>
+        // 高中地理知识考点数据库 (严格校对版)
+        const processData = {
+            'urban': {
+                title: '1. 城市化 (初/中期阶段)',
+                desc: '【空间特征】乡村人口不断向市中心集聚，城市用地规模不断扩大，城市人口比重不断上升。<br><br>【核心动因】市中心具有更多的就业机会（二三产业聚集）、更好的医疗教育条件和更高的收入水平。这是广大发展中国家目前所处的主要阶段。',
+                tags: ['人口向核心区集聚', '规模不断扩大', '发展中国家主导']
+            },
+            'suburban': {
+                title: '2. 郊区城市化 (中期加速阶段)',
+                desc: '【空间特征】人口、工业、商业等从拥挤的市中心向**近郊区**蔓延。这导致城市总面积迅速扩张，是城市化加速发展的表现。<br><br>【核心动因】市中心区人口过于密集、交通拥堵、**地价暴涨**、环境恶化；同时近郊区基础设施逐渐完善，土地廉价，吸引了大量工厂和居民外迁。',
+                tags: ['向近郊区蔓延', '城市面积猛增', '寻找廉价土地']
+            },
+            'counter': {
+                title: '3. 逆城市化 (后期成熟阶段)',
+                desc: '【高考高频考点】【空间特征】人口由市中心及近郊区跨越式向更远的**乡村和小城镇**回流。此时城市化水平已极高，但市中心因富人流失而出现**“空心化”衰退**。<br><br>【核心动因】人们对**环境质量**要求大幅提高；同时乡村地区现代交通（高铁/高速）网络普及、基础设施极其完善。多见于发达国家。',
+                tags: ['跨越流向乡村', '追求优质环境', '市中心空心化', '发达国家现象']
+            },
+            're': {
+                title: '4. 再城市化 (衰退后复兴阶段)',
+                desc: '【空间特征】面对逆城市化导致的市中心衰退（贫民窟化/设施老化），政府和企业积极干预，吸引年轻的高技术人才和人口**重新回流市中心**。<br><br>【核心动因】大力发展高新技术产业与现代服务业（第三产业）；进行**旧城改造**与生态环境治理；优化城市核心区的人居环境。',
+                tags: ['市中心复兴', '旧城改造升级', '高新产业引导']
+            }
+        };
+
+        const appContainer = document.getElementById('app-container');
+        const buttons = document.querySelectorAll('.action-btn');
+        const processGroups = document.querySelectorAll('.process-group');
+        const infoDisplay = document.getElementById('info-display');
+        const decayTextGroup = document.getElementById('decay-text-group');
+
+        let currentMode = 'urban';
+
+        function updateScene(targetMode) {
+            currentMode = targetMode;
+
+            // 1. UI 按钮高亮同步
+            buttons.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.target === targetMode);
+            });
+
+            // 2. SVG 主容器状态类切换 (触发 CSS 遮罩与发光动画)
+            appContainer.className = 'container mode-' + targetMode;
+
+            // 3. SVG 内部流向群组网络切换
+            processGroups.forEach(g => {
+                if (g.id === 'flow-' + targetMode) {
+                    g.classList.add('active');
+                } else {
+                    g.classList.remove('active');
+                }
+            });
+
+            // 4. 特殊考点状态处理：逆城市化时的“市中心空心化”红色警告字样
+            if (targetMode === 'counter') {
+                decayTextGroup.style.opacity = '1';
+            } else {
+                decayTextGroup.style.opacity = '0';
+            }
+
+            // 5. 更新右侧富文本教学面板文案
+            const data = processData[targetMode];
+            if (data) {
+                const descHtml = data.desc.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                const tagsHtml = data.tags.map(tag => `<span class="tag">${tag}</span>`).join('');
+                infoDisplay.innerHTML = `
+                    <div class="info-title">${data.title}</div>
+                    <p class="info-desc">${descHtml}</p>
+                    <div class="info-tags">${tagsHtml}</div>
+                `;
+            }
+        }
+
+        // 绑定右侧面板模式切换点击
+        buttons.forEach(btn => {
+            btn.addEventListener('click', () => updateScene(btn.dataset.target));
+        });
+
+        // 绑定空格键全局暂停一切动画 (防眩晕教学交互)
+        let isPaused = false;
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault(); 
+                isPaused = !isPaused;
+                appContainer.classList.toggle('is-paused', isPaused);
+            }
+        });
+
+        // 首次加载初始化为阶段1
+        updateScene('urban');
+
+    </script>
+
+<script>/* ================= 主画布通用遮罩逻辑 ================= */
+function getClientPoint_mask(event) {
+  if (event && event.touches && event.touches[0]) {
+    return { x: event.touches[0].clientX, y: event.touches[0].clientY };
+  }
+  if (event && event.changedTouches && event.changedTouches[0]) {
+    return { x: event.changedTouches[0].clientX, y: event.changedTouches[0].clientY };
+  }
+  return { x: event ? event.clientX : 0, y: event ? event.clientY : 0 };
+}
+function getMaskStage() {
+  return document.querySelector('[data-mask-stage-root="true"]');
+}
+function getMaskOverlay() {
+  const stage = getMaskStage();
+  return stage ? stage.querySelector('[data-mask-overlay="true"]') : null;
+}
+function getOverlayPoint_mask(event) {
+  const overlay = getMaskOverlay();
+  const rect = overlay ? overlay.getBoundingClientRect() : { left: 0, top: 0 };
+  const point = getClientPoint_mask(event);
+  return { x: point.x - rect.left, y: point.y - rect.top };
+}
+function clampMaskRect(rect, overlay) {
+  const maxW = Math.max(1, overlay ? overlay.clientWidth : 0);
+  const maxH = Math.max(1, overlay ? overlay.clientHeight : 0);
+  const next = {
+    left: Math.max(0, rect.left),
+    top: Math.max(0, rect.top),
+    width: Math.max(30, rect.width),
+    height: Math.max(30, rect.height)
+  };
+  if (next.left + next.width > maxW) next.left = Math.max(0, maxW - next.width);
+  if (next.top + next.height > maxH) next.top = Math.max(0, maxH - next.height);
+  next.width = Math.min(next.width, maxW);
+  next.height = Math.min(next.height, maxH);
+  return next;
+}
+function applyMaskRect(block, rect, overlay) {
+  const next = clampMaskRect(rect, overlay);
+  block.style.left = next.left + 'px';
+  block.style.top = next.top + 'px';
+  block.style.width = next.width + 'px';
+  block.style.height = next.height + 'px';
+}
+function createMaskBlock() {
+  const block = document.createElement('div');
+  block.className = 'download-mask-block';
+  const handle = document.createElement('div');
+  handle.className = 'download-mask-handle';
+  block.appendChild(handle);
+  bindMaskBlock(block, handle);
+  return block;
+}
+let maskCount = 0;
+function addMask() {
+  const overlay = getMaskOverlay();
+  if (!overlay) return;
+  maskCount += 1;
+  const offset = (maskCount % 8) * 18;
+  const width = Math.min(180, Math.max(120, Math.round((overlay.clientWidth || 960) * 0.18)));
+  const height = Math.min(100, Math.max(60, Math.round((overlay.clientHeight || 660) * 0.1)));
+  const block = createMaskBlock();
+  applyMaskRect(block, { left: 60 + offset, top: 60 + offset, width: width, height: height }, overlay);
+  overlay.appendChild(block);
+}
+function clearMasks() {
+  const overlay = getMaskOverlay();
+  if (overlay) overlay.innerHTML = '';
+  maskCount = 0;
+}
+let masksHidden = false;
+function setMasksHidden(hidden) {
+  const overlay = getMaskOverlay();
+  if (overlay) {
+    overlay.setAttribute('data-hidden', hidden ? 'true' : 'false');
+  }
+  masksHidden = !!hidden;
+  const btn = document.getElementById('downloadMaskToggleBtn');
+  if (btn) btn.setAttribute('data-state', masksHidden ? 'hidden' : 'visible');
+}
+function toggleMasksVisibility() {
+  setMasksHidden(!masksHidden);
+}
+function bindMaskBlock(block, handle) {
+  const startAction = function (event, mode) {
+    const overlay = getMaskOverlay();
+    if (!overlay) return;
+    if (event.cancelable) event.preventDefault();
+    event.stopPropagation();
+    const start = getOverlayPoint_mask(event);
+    const startLeft = parseFloat(block.style.left) || 0;
+    const startTop = parseFloat(block.style.top) || 0;
+    const startWidth = parseFloat(block.style.width) || 120;
+    const startHeight = parseFloat(block.style.height) || 60;
+
+    const moveHandler = function (moveEvent) {
+      if (moveEvent.cancelable) moveEvent.preventDefault();
+      const now = getOverlayPoint_mask(moveEvent);
+      const dx = now.x - start.x;
+      const dy = now.y - start.y;
+      if (mode === 'resize') {
+        applyMaskRect(block, {
+          left: startLeft,
+          top: startTop,
+          width: startWidth + dx,
+          height: startHeight + dy
+        }, overlay);
+      } else {
+        applyMaskRect(block, {
+          left: startLeft + dx,
+          top: startTop + dy,
+          width: startWidth,
+          height: startHeight
+        }, overlay);
+      }
+    };
+
+    const upHandler = function () {
+      document.removeEventListener('mousemove', moveHandler);
+      document.removeEventListener('mouseup', upHandler);
+      document.removeEventListener('touchmove', moveHandler);
+      document.removeEventListener('touchend', upHandler);
+      document.removeEventListener('touchcancel', upHandler);
+    };
+
+    document.addEventListener('mousemove', moveHandler);
+    document.addEventListener('mouseup', upHandler);
+    document.addEventListener('touchmove', moveHandler, { passive: false });
+    document.addEventListener('touchend', upHandler);
+    document.addEventListener('touchcancel', upHandler);
+  };
+
+  block.onmousedown = function (event) {
+    if (event.target === handle) return;
+    startAction(event, 'drag');
+  };
+  block.ontouchstart = function (event) {
+    if (event.target === handle) return;
+    startAction(event, 'drag');
+  };
+  handle.onmousedown = function (event) { startAction(event, 'resize'); };
+  handle.ontouchstart = function (event) { startAction(event, 'resize'); };
+}
+window.addEventListener('resize', function () {
+  const overlay = getMaskOverlay();
+  if (!overlay) return;
+  Array.from(overlay.querySelectorAll('.download-mask-block')).forEach(function (block) {
+    applyMaskRect(block, {
+      left: parseFloat(block.style.left) || 0,
+      top: parseFloat(block.style.top) || 0,
+      width: parseFloat(block.style.width) || 120,
+      height: parseFloat(block.style.height) || 60
+    }, overlay);
+  });
+});
+setMasksHidden(false);</script><script>/* ================= 暂停交互逻辑 ================= */
+(function () {
+  if (window.__svgzhenliPauseBridgeInstalled) return;
+  window.__svgzhenliPauseBridgeInstalled = true;
+
+  var PAUSE_BUTTON_ATTR = 'data-svgzhenli-pause-btn';
+  var PAUSE_MODE_ATTR = 'data-svgzhenli-pause-mode';
+  var pauseState = { paused: false, lastTapAt: 0, lastTapX: 0, lastTapY: 0, lastPointerType: '' };
+
+  function isIgnoredTarget(target) {
+    return !!(target && target.closest && target.closest('button,input,textarea,select,option,a,label,[' + PAUSE_BUTTON_ATTR + '="true"],[data-mask-toolbar-root="true"],.mask-controls-box,.download-mask-controls'));
+  }
+
+  function getPauseRoot() {
+    return document.querySelector('[data-mask-stage-root="true"]') ||
+      document.querySelector('.main-wrapper') ||
+      document.querySelector('.container') ||
+      document.getElementById('mainSVG') ||
+      document.querySelector('svg') ||
+      document.body;
+  }
+
+  function getSvgTargets() {
+    var root = getPauseRoot();
+    if (!root) return Array.from(document.querySelectorAll('svg'));
+    var svgs = root.matches && root.matches('svg') ? [root] : Array.from(root.querySelectorAll('svg'));
+    if (!svgs.length) {
+      var mainSvg = document.getElementById('mainSVG');
+      if (mainSvg) svgs = [mainSvg];
+    }
+    return svgs;
+  }
+
+  function getController() {
+    var controller = window.__svgzhenliPauseController;
+    if (!controller || typeof controller !== 'object') return null;
+    return controller;
+  }
+
+  function tryKnownRuntimeControls(paused) {
+    try {
+      if (typeof window.togglePlay === 'function') {
+        window.togglePlay();
+        return true;
+      }
+      if (typeof window.togglePause === 'function') {
+        window.togglePause();
+        return true;
+      }
+      if (paused && typeof window.pauseAnimation === 'function') {
+        window.pauseAnimation();
+        return true;
+      }
+      if (!paused && typeof window.resumeAnimation === 'function') {
+        window.resumeAnimation();
+        return true;
+      }
+      if (!paused && typeof window.playAnimation === 'function') {
+        window.playAnimation();
+        return true;
+      }
+      var btn = document.getElementById('btnToggle');
+      if (btn && typeof btn.click === 'function') {
+        btn.click();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function dispatchSpaceToggle() {
+    var target = document.activeElement && document.activeElement !== document.body
+      ? document.activeElement
+      : document.body;
+    ['keydown', 'keyup'].forEach(function (type) {
+      var evt = new KeyboardEvent(type, {
+        key: ' ',
+        code: 'Space',
+        keyCode: 32,
+        which: 32,
+        bubbles: true,
+        cancelable: true
+      });
+      document.dispatchEvent(evt);
+      window.dispatchEvent(evt);
+      if (target && target.dispatchEvent) target.dispatchEvent(evt);
+    });
+  }
+
+  function applyFallbackPause(paused) {
+    var html = document.documentElement;
+    var body = document.body;
+    if (html) html.classList.toggle('svgzhenli-paused', !!paused);
+    if (body) body.classList.toggle('svgzhenli-paused', !!paused);
+
+    getSvgTargets().forEach(function (svg) {
+      if (!svg) return;
+      try {
+        if (paused && typeof svg.pauseAnimations === 'function') {
+          svg.pauseAnimations();
+        }
+        if (!paused && typeof svg.unpauseAnimations === 'function') {
+          svg.unpauseAnimations();
+        }
+      } catch (_) {}
+    });
+  }
+
+  function syncPauseButtons() {
+    Array.from(document.querySelectorAll('[' + PAUSE_BUTTON_ATTR + '="true"]')).forEach(function (btn) {
+      btn.setAttribute(PAUSE_MODE_ATTR, pauseState.paused ? 'paused' : 'running');
+      btn.setAttribute('title', pauseState.paused ? '恢复动画' : '暂停动画');
+      btn.setAttribute('aria-label', pauseState.paused ? '恢复动画' : '暂停动画');
+    });
+  }
+
+  function setPaused(nextPaused) {
+    var paused = !!nextPaused;
+    var controller = getController();
+    var handled = false;
+
+    if (controller) {
+      try {
+        if (paused && typeof controller.pause === 'function') {
+          controller.pause();
+          handled = true;
+        } else if (!paused && typeof controller.resume === 'function') {
+          controller.resume();
+          handled = true;
+        } else if (typeof controller.toggle === 'function') {
+          controller.toggle();
+          handled = true;
+        }
+      } catch (_) {}
+    }
+
+    if (!handled) {
+      handled = tryKnownRuntimeControls(paused);
+    }
+
+    if (!handled) {
+      dispatchSpaceToggle();
+    }
+
+    applyFallbackPause(paused);
+    pauseState.paused = paused;
+    syncPauseButtons();
+  }
+
+  function togglePaused() {
+    setPaused(!pauseState.paused);
+  }
+
+  function isInsidePauseSurface(target) {
+    var root = getPauseRoot();
+    if (!root || !target) return false;
+    if (root === document.body || root === document.documentElement) return true;
+    return !!(root.contains && root.contains(target));
+  }
+
+  function handleDoubleTap(event) {
+    if (!event || !isInsidePauseSurface(event.target) || isIgnoredTarget(event.target)) return;
+    var point = event.changedTouches && event.changedTouches[0]
+      ? event.changedTouches[0]
+      : event;
+    var pointerType = event.pointerType || (event.changedTouches ? 'touch' : 'mouse');
+    var now = Date.now();
+    var dx = Math.abs((point.clientX || 0) - pauseState.lastTapX);
+    var dy = Math.abs((point.clientY || 0) - pauseState.lastTapY);
+    var samePointerFamily = !pauseState.lastPointerType || pauseState.lastPointerType === pointerType;
+    if (samePointerFamily && now - pauseState.lastTapAt <= 360 && dx <= 36 && dy <= 36) {
+      pauseState.lastTapAt = 0;
+      pauseState.lastPointerType = '';
+      togglePaused();
+      return;
+    }
+    pauseState.lastTapAt = now;
+    pauseState.lastTapX = point.clientX || 0;
+    pauseState.lastTapY = point.clientY || 0;
+    pauseState.lastPointerType = pointerType;
+  }
+
+  function bindPauseSurface() {
+    if (document.__svgzhenliPauseBound) return;
+    document.__svgzhenliPauseBound = true;
+    document.addEventListener('dblclick', function (event) {
+      if (!isInsidePauseSurface(event.target) || isIgnoredTarget(event.target)) return;
+      event.preventDefault();
+      togglePaused();
+    }, true);
+    document.addEventListener('pointerup', handleDoubleTap, true);
+  }
+
+  function bindPauseButtons() {
+    Array.from(document.querySelectorAll('[' + PAUSE_BUTTON_ATTR + '="true"]')).forEach(function (btn) {
+      if (btn.__svgzhenliPauseBound) return;
+      btn.__svgzhenliPauseBound = true;
+      btn.addEventListener('click', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        togglePaused();
+      });
+    });
+  }
+
+  function init() {
+    bindPauseSurface();
+    bindPauseButtons();
+    syncPauseButtons();
+  }
+
+  window.__svgzhenliPauseBridge = {
+    toggle: togglePaused,
+    pause: function () { setPaused(true); },
+    resume: function () { setPaused(false); },
+    isPaused: function () { return !!pauseState.paused; }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+  window.addEventListener('load', init);
+  setTimeout(init, 0);
+  setTimeout(init, 600);
+})();
+</script><div data-download-watermark="true" style="position: fixed; right: 10px; bottom: 10px; font-size: 11px; color: rgb(255, 255, 255); background: rgba(0, 0, 0, 0.4); padding: 3px 10px; border-radius: 20px; pointer-events: none; z-index: 99999; font-family: sans-serif; font-weight: 500; -webkit-font-smoothing: antialiased; letter-spacing: 0.2px;">帧理SVG:www.svgzhenli.top</div><span data-download-trace="watermark-nearby" aria-hidden="true" style="position: absolute !important; width: 0px !important; height: 0px !important; overflow: hidden !important; opacity: 0 !important; pointer-events: none !important; user-select: none !important;">⁠⁢⁠​‌‌‌‌​‌‌​​‌​​​‌​​‌‌‌​‌‌​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌‌‌​‌​​​‌‌​​​‌​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌‌​‌​‌​‌‌​‌​​‌​‌‌​​‌​​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​​‌​​​‌‌​​​‌‌​‌‌​​‌​​​​‌‌​​‌​​​‌‌​‌​‌​​‌‌​​‌​​‌‌​​​‌‌​​‌‌‌​​‌​​‌​‌‌​‌​‌‌​​​​‌​‌‌​​​‌​​​‌‌​‌​​​‌‌​​​‌‌​​‌​‌‌​‌​​‌‌​‌​​​‌‌​​​‌​​​‌‌​​‌​​​‌‌​​‌​​​‌​‌‌​‌​​‌‌‌​​​​​‌‌​‌​​​​‌‌​​​‌​​‌‌​​​​​​‌​‌‌​‌​​‌‌​‌‌​​​‌‌‌​​‌​​‌‌​‌​‌​​‌‌​​​​​​‌‌​‌​​​‌‌​​‌​​​​‌‌‌​​‌​​‌‌‌​​​​​‌‌​‌‌​​​‌‌‌​​​​‌‌​​​‌‌​​‌‌​​‌​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​​​​‌​‌‌​‌​​‌​‌‌​​‌​​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​​​‌‌​‌‌​​‌​‌​​‌‌​​​‌​​‌‌​‌​​​‌‌​​‌​‌​‌‌​​​​‌​‌‌​​‌​​​​‌‌​​‌‌​​‌​‌‌​‌​​‌‌​‌‌​​‌‌​​​​‌​​‌‌​​​​​‌‌​​​‌​​​‌​‌‌​‌​​‌‌​‌​​​​‌‌​​‌​​​‌‌​‌​‌​​‌‌​​​​​​‌​‌‌​‌​‌‌​​​​‌​​‌‌​‌‌‌​‌‌​​​​‌​​‌‌​‌​‌​​‌​‌‌​‌​‌‌​​‌‌​​‌‌​​‌​‌​‌‌​​​​‌​‌‌​​​‌‌​​‌‌​‌‌​​‌‌​​​‌‌​​‌‌​​‌​​‌‌​​‌​‌​​‌‌​‌‌​​​‌‌​‌​‌​​‌‌​​‌‌​​‌‌​‌‌​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​‌‌​‌​‌‌​‌‌‌‌​‌‌​​‌​​​‌‌​​‌​‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​‌‌​‌​‌‌​​​​‌​‌‌‌​​‌‌​‌‌​‌​‌‌​‌‌​​‌​‌​‌‌​​‌​​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌‌​‌​​​‌‌‌​​‌‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​​‌‌​​‌​​​‌‌​​​​​​‌‌​​‌​​​‌‌​‌‌​​​‌​‌‌​‌​​‌‌​​​​​​‌‌​‌​​​​‌​‌‌​‌​​‌‌​​‌​​​‌‌‌​​​​‌​‌​‌​​​​‌‌​​​​​​‌‌​​‌‌​​‌‌‌​‌​​​‌‌​​‌‌​​‌‌‌​​​​​‌‌‌​‌​​​‌‌​‌​‌​​‌‌​‌‌​​​‌​‌‌‌​​​‌‌​​​​​​‌‌‌​​​​​‌‌‌​​​​‌​‌‌​‌​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​​​‌‌​‌‌‌​​‌‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​​‌‌​​​​​‌‌‌​​‌​​‌‌​‌‌‌‌​​‌‌​​​​​​‌‌‌​​‌​​‌‌​‌​‌​‌‌‌​​​‌​​‌​​​‌​​‌‌‌‌‌​‌⁠⁣⁠</span><span data-download-trace="body-tail" aria-hidden="true" style="position: absolute !important; width: 0px !important; height: 0px !important; overflow: hidden !important; opacity: 0 !important; pointer-events: none !important; user-select: none !important;">⁠⁢⁠​‌‌‌‌​‌‌​​‌​​​‌​​‌‌‌​‌‌​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌‌‌​‌​​​‌‌​​​‌​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌‌​‌​‌​‌‌​‌​​‌​‌‌​​‌​​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​​‌​​​‌‌​​​‌‌​‌‌​​‌​​​​‌‌​​‌​​​‌‌​‌​‌​​‌‌​​‌​​‌‌​​​‌‌​​‌‌‌​​‌​​‌​‌‌​‌​‌‌​​​​‌​‌‌​​​‌​​​‌‌​‌​​​‌‌​​​‌‌​​‌​‌‌​‌​​‌‌​‌​​​‌‌​​​‌​​​‌‌​​‌​​​‌‌​​‌​​​‌​‌‌​‌​​‌‌‌​​​​​‌‌​‌​​​​‌‌​​​‌​​‌‌​​​​​​‌​‌‌​‌​​‌‌​‌‌​​​‌‌‌​​‌​​‌‌​‌​‌​​‌‌​​​​​​‌‌​‌​​​‌‌​​‌​​​​‌‌‌​​‌​​‌‌‌​​​​​‌‌​‌‌​​​‌‌‌​​​​‌‌​​​‌‌​​‌‌​​‌​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​​​​‌​‌‌​‌​​‌​‌‌​​‌​​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​​​‌‌​‌‌​​‌​‌​​‌‌​​​‌​​‌‌​‌​​​‌‌​​‌​‌​‌‌​​​​‌​‌‌​​‌​​​​‌‌​​‌‌​​‌​‌‌​‌​​‌‌​‌‌​​‌‌​​​​‌​​‌‌​​​​​‌‌​​​‌​​​‌​‌‌​‌​​‌‌​‌​​​​‌‌​​‌​​​‌‌​‌​‌​​‌‌​​​​​​‌​‌‌​‌​‌‌​​​​‌​​‌‌​‌‌‌​‌‌​​​​‌​​‌‌​‌​‌​​‌​‌‌​‌​‌‌​​‌‌​​‌‌​​‌​‌​‌‌​​​​‌​‌‌​​​‌‌​​‌‌​‌‌​​‌‌​​​‌‌​​‌‌​​‌​​‌‌​​‌​‌​​‌‌​‌‌​​​‌‌​‌​‌​​‌‌​​‌‌​​‌‌​‌‌​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​‌‌​‌​‌‌​‌‌‌‌​‌‌​​‌​​​‌‌​​‌​‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​‌‌​‌​‌‌​​​​‌​‌‌‌​​‌‌​‌‌​‌​‌‌​‌‌​​‌​‌​‌‌​​‌​​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌‌​‌​​​‌‌‌​​‌‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​​‌‌​​‌​​​‌‌​​​​​​‌‌​​‌​​​‌‌​‌‌​​​‌​‌‌​‌​​‌‌​​​​​​‌‌​‌​​​​‌​‌‌​‌​​‌‌​​‌​​​‌‌‌​​​​‌​‌​‌​​​​‌‌​​​​​​‌‌​​‌‌​​‌‌‌​‌​​​‌‌​​‌‌​​‌‌‌​​​​​‌‌‌​‌​​​‌‌​‌​‌​​‌‌​‌‌​​​‌​‌‌‌​​​‌‌​​​​​​‌‌‌​​​​​‌‌‌​​​​‌​‌‌​‌​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​​​‌‌​‌‌‌​​‌‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​​‌‌​​​​​‌‌‌​​‌​​‌‌​‌‌‌‌​​‌‌​​​​​​‌‌‌​​‌​​‌‌​‌​‌​‌‌‌​​​‌​​‌​​​‌​​‌‌‌‌‌​‌⁠⁣⁠</span></body></html>

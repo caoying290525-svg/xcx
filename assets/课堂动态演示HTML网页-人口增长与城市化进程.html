@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高中地理核心模型：人口增长与城市化进程</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #FAF7F2;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        /* 核心主画布容器规范 */
+        .container {
+            width: 960px;
+            height: 660px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.06);
+            background-color: #ffffff;
+            border-radius: 16px;
+        }
+
+        /* 背景纹理层：增加拟真学术纸张质感 */
+        .texture-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            opacity: 0.4;
+            background-image: radial-gradient(#d5d5d5 1px, transparent 1px);
+            background-size: 20px 20px;
+            z-index: 0;
+        }
+
+        /* 右侧控制看板 - 高级中性雾面玻璃风格 */
+        .dashboard {
+            position: absolute;
+            right: 20px;
+            top: 20px;
+            width: 330px;
+            height: 620px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+
+        .board-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #2b3035;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+            padding-bottom: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        /* 标签页切换按钮 */
+        .tabs {
+            display: flex;
+            background: #f1f3f5;
+            border-radius: 8px;
+            padding: 4px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.02);
+        }
+        .tab-btn {
+            flex: 1;
+            text-align: center;
+            padding: 8px 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: #868e96;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .tab-btn.active {
+            background: #ffffff;
+            color: #2b3035;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        /* 数据展示卡片 */
+        .data-card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.03);
+            border: 1px solid rgba(0,0,0,0.05);
+            position: relative;
+        }
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .data-row:last-child {
+            margin-bottom: 0;
+        }
+        .data-label {
+            font-size: 13px;
+            color: #6c757d;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+        }
+        .color-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            box-shadow: 0 0 0 2px rgba(255,255,255,0.8);
+        }
+        .data-value {
+            font-size: 18px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.5px;
+            transition: color 0.3s ease;
+        }
+        
+        /* 阶段描述区 */
+        .stage-desc {
+            flex: 1;
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 18px;
+            font-size: 13.5px;
+            line-height: 1.7;
+            color: #495057;
+            overflow-y: auto;
+            border: 1px solid rgba(0,0,0,0.03);
+        }
+        .stage-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #2b3035;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .stage-title::before {
+            content: '';
+            display: block;
+            width: 4px;
+            height: 14px;
+            background: #4CC9F0;
+            border-radius: 2px;
+        }
+        
+        /* 进度控制区 */
+        .control-area {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(0,0,0,0.05);
+        }
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        input[type="range"] {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 6px;
+            background: #e9ecef;
+            border-radius: 3px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #ffffff;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid #4CC9F0;
+            box-shadow: 0 2px 6px rgba(76, 201, 240, 0.4);
+            transition: transform 0.1s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        
+        /* SVG 内部文本样式 */
+        .axis-text { font-size: 12px; fill: #868e96; font-family: sans-serif; }
+        .axis-title { font-size: 13px; fill: #495057; font-weight: 700; }
+        .stage-bg-text { font-size: 18px; fill: rgba(0,0,0,0.04); font-weight: 800; letter-spacing: 6px; writing-mode: vertical-rl; }
+        .highlight-text { font-size: 12px; fill: #1E88E5; font-weight: 600; }
+        
+        .pause-tip {
+            position: absolute;
+            bottom: 16px;
+            left: 290px;
+            transform: translateX(-50%);
+            font-size: 13px;
+            color: #adb5bd;
+            font-weight: 500;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255,255,255,0.8);
+            padding: 6px 12px;
+            border-radius: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .key-btn {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 2px 8px;
+            font-size: 11px;
+            color: #495057;
+            box-shadow: 0 2px 0 #dee2e6;
+        }
+        
+        /* 交互标记点动画 */
+        .pulse-marker {
+            transition: r 0.2s ease, stroke-width 0.2s ease;
+        }
+    
+/* ================= 遮罩组件独立样式 ================= */
+.main-wrapper { display: flex !important; align-items: flex-start !important; gap: 20px !important; }
+.side-panel { display: flex !important; flex-direction: column !important; gap: 15px !important; }
+.mask-controls-box { background-color: #FAF7F2 !important; padding: 12px 8px !important; border-radius: 10px !important; border: 1px solid #E5D5C5 !important; box-shadow: 0 4px 16px rgba(92, 74, 61, 0.08) !important; display: flex !important; flex-direction: column !important; gap: 8px !important; width: 48px !important; align-items: center !important; }
+.mask-title { font-size: 12px !important; font-weight: 600 !important; color: #5C4A3D !important; text-align: center !important; margin-bottom: 2px !important; letter-spacing: 1px !important; line-height: 1 !important; }
+.mask-controls-box .html-btn { appearance: none !important; -webkit-appearance: none !important; width: 32px !important; height: 32px !important; border: none !important; border-radius: 6px !important; cursor: pointer !important; transition: all 0.2s ease !important; display: flex !important; align-items: center !important; justify-content: center !important; padding: 0 !important; position: relative !important; left: auto !important; top: auto !important; right: auto !important; bottom: auto !important; }
+.mask-controls-box .html-btn:active { transform: translateY(2px) !important; }
+.mask-controls-box .btn-add { background-color: #5C4A3D !important; color: #FFFFFF !important; box-shadow: 0 2px 6px rgba(92, 74, 61, 0.2) !important; }
+.mask-controls-box .btn-add:hover { background-color: #4A3A2E !important; }
+.mask-controls-box .btn-toggle { background-color: #FFFFFF !important; color: #5C4A3D !important; border: 1px solid #5C4A3D !important; }
+.mask-controls-box .btn-toggle:hover { background-color: #F5EBE0 !important; }
+.mask-controls-box .btn-clear { background-color: #FFFFFF !important; color: #5C4A3D !important; border: 1px solid #5C4A3D !important; }
+.mask-controls-box .btn-clear:hover { background-color: #F5EBE0 !important; }
+.mask-controls-box .btn-icon { width: 16px !important; height: 16px !important; display: block !important; fill: currentColor !important; stroke: none !important; background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; pointer-events: none !important; }
+.mask-controls-box .btn-icon * { fill: currentColor !important; stroke: none !important; }
+#maskToggleBtn .icon-eye-closed { display: none !important; }
+#maskToggleBtn[data-state="hidden"] .icon-eye-open { display: none !important; }
+#maskToggleBtn[data-state="hidden"] .icon-eye-closed { display: block !important; }
+.draggable-mask { cursor: move; }
+
+/* ================= 主画布通用遮罩样式 ================= */
+.download-mask-shell { display: flex !important; align-items: flex-start !important; gap: 20px !important; }
+.download-mask-toolbar { display: flex !important; flex-direction: column !important; gap: 15px !important; }
+.download-mask-controls { background-color: #FAF7F2 !important; padding: 12px 8px !important; border-radius: 10px !important; border: 1px solid #E5D5C5 !important; box-shadow: 0 4px 16px rgba(92, 74, 61, 0.08) !important; display: flex !important; flex-direction: column !important; gap: 8px !important; width: 48px !important; align-items: center !important; }
+.download-mask-title { font-size: 12px !important; font-weight: 600 !important; color: #5C4A3D !important; text-align: center !important; margin-bottom: 2px !important; letter-spacing: 1px !important; line-height: 1 !important; }
+.download-mask-controls .html-btn { appearance: none !important; -webkit-appearance: none !important; width: 32px !important; height: 32px !important; border: none !important; border-radius: 6px !important; cursor: pointer !important; transition: all 0.2s ease !important; display: flex !important; align-items: center !important; justify-content: center !important; padding: 0 !important; position: relative !important; left: auto !important; top: auto !important; right: auto !important; bottom: auto !important; }
+.download-mask-controls .html-btn:active { transform: translateY(2px) !important; }
+.download-mask-controls .btn-add { background-color: #5C4A3D !important; color: #FFFFFF !important; box-shadow: 0 2px 6px rgba(92, 74, 61, 0.2) !important; }
+.download-mask-controls .btn-add:hover { background-color: #4A3A2E !important; }
+.download-mask-controls .btn-toggle,
+.download-mask-controls .btn-clear { background-color: #FFFFFF !important; color: #5C4A3D !important; border: 1px solid #5C4A3D !important; }
+.download-mask-controls .btn-toggle:hover,
+.download-mask-controls .btn-clear:hover { background-color: #F5EBE0 !important; }
+.download-mask-controls .btn-icon { width: 16px !important; height: 16px !important; display: block !important; fill: currentColor !important; stroke: none !important; background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; pointer-events: none !important; }
+.download-mask-controls .btn-icon * { fill: currentColor !important; stroke: none !important; }
+#downloadMaskToggleBtn .icon-eye-closed { display: none !important; }
+#downloadMaskToggleBtn[data-state="hidden"] .icon-eye-open { display: none !important; }
+#downloadMaskToggleBtn[data-state="hidden"] .icon-eye-closed { display: block !important; }
+[data-mask-stage-root="true"] { position: relative !important; overflow: hidden !important; }
+[data-mask-overlay="true"] { position: absolute !important; inset: 0 !important; z-index: 2147483000 !important; pointer-events: none !important; overflow: hidden !important; }
+[data-mask-overlay="true"][data-hidden="true"] { display: none !important; }
+.download-mask-block { position: absolute !important; background: #FFFFFF !important; border-radius: 8px !important; border: 1px solid #E5D5C5 !important; box-shadow: 0 6px 20px rgba(92, 74, 61, 0.16) !important; pointer-events: auto !important; cursor: move !important; user-select: none !important; touch-action: none !important; min-width: 30px !important; min-height: 30px !important; }
+.download-mask-handle { position: absolute !important; right: 0 !important; bottom: 0 !important; width: 16px !important; height: 16px !important; cursor: nwse-resize !important; background: linear-gradient(135deg, transparent 48%, #C4B5A5 48%, #C4B5A5 70%, transparent 70%) !important; border-bottom-right-radius: 8px !important; touch-action: none !important; }
+
+/* ================= 暂停交互样式 ================= */
+html.svgzhenli-paused *,
+body.svgzhenli-paused * {
+  animation-play-state: paused !important;
+}
+[data-svgzhenli-pause-hint="true"] {
+  position: fixed !important;
+  left: 50% !important;
+  bottom: 12px !important;
+  transform: translateX(-50%) !important;
+  z-index: 2147483200 !important;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(229, 213, 197, 0.9) !important;
+  background: rgba(250, 247, 242, 0.82) !important;
+  color: rgba(92, 74, 61, 0.78) !important;
+  font: 500 11px/1.2 -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif !important;
+  letter-spacing: 0.02em !important;
+  box-shadow: 0 10px 30px rgba(92, 74, 61, 0.1) !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+}
+[data-svgzhenli-pause-floating-shell="true"] {
+  position: fixed !important;
+  left: 50% !important;
+  bottom: 18px !important;
+  transform: translateX(-50%) !important;
+  z-index: 2147483250 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  align-items: flex-end !important;
+  pointer-events: none !important;
+}
+[data-svgzhenli-pause-floating-shell="true"][data-svgzhenli-pause-placement="bottom-right"] {
+  left: auto !important;
+  right: 18px !important;
+  transform: none !important;
+}
+[data-svgzhenli-pause-floating-shell="true"][data-svgzhenli-pause-placement="bottom-center"] {
+  align-items: center !important;
+}
+[data-svgzhenli-pause-floating-shell="true"] [data-svgzhenli-pause-btn="true"] {
+  pointer-events: auto !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 6px !important;
+  border: 1px solid rgba(229, 213, 197, 0.95) !important;
+  background: #FFFFFF !important;
+  color: #5C4A3D !important;
+  box-shadow: 0 4px 16px rgba(92, 74, 61, 0.08) !important;
+}
+[data-svgzhenli-pause-floating-shell="true"] [data-svgzhenli-pause-btn="true"]:hover {
+  background: #F5EBE0 !important;
+}
+[data-svgzhenli-pause-floating-shell="true"] .btn-icon {
+  width: 18px !important;
+  height: 18px !important;
+}
+.mask-controls-box [data-svgzhenli-pause-btn="true"],
+.download-mask-controls [data-svgzhenli-pause-btn="true"] {
+  background-color: #FFFFFF !important;
+  color: #5C4A3D !important;
+  border: 1px solid #5C4A3D !important;
+}
+.mask-controls-box [data-svgzhenli-pause-btn="true"]:hover,
+.download-mask-controls [data-svgzhenli-pause-btn="true"]:hover {
+  background-color: #F5EBE0 !important;
+}
+[data-svgzhenli-pause-btn="true"] .icon-play {
+  display: none !important;
+}
+[data-svgzhenli-pause-btn="true"][data-svgzhenli-pause-mode="paused"] .icon-pause {
+  display: none !important;
+}
+[data-svgzhenli-pause-btn="true"][data-svgzhenli-pause-mode="paused"] .icon-play {
+  display: block !important;
+}
+
+</style>
+<meta name="svgzhenli-download-trace" content="⁠⁢⁠​‌‌‌‌​‌‌​​‌​​​‌​​‌‌‌​‌‌​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌‌‌​‌​​​‌‌​​​‌​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌‌​‌​‌​‌‌​‌​​‌​‌‌​​‌​​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​​‌​​​‌‌​​​‌‌​‌‌​​‌​​​​‌‌​​‌​​​‌‌​‌​‌​​‌‌​​‌​​‌‌​​​‌‌​​‌‌‌​​‌​​‌​‌‌​‌​‌‌​​​​‌​‌‌​​​‌​​​‌‌​‌​​​‌‌​​​‌‌​​‌​‌‌​‌​​‌‌​‌​​​‌‌​​​‌​​​‌‌​​‌​​​‌‌​​‌​​​‌​‌‌​‌​​‌‌‌​​​​​‌‌​‌​​​​‌‌​​​‌​​‌‌​​​​​​‌​‌‌​‌​​‌‌​‌‌​​​‌‌‌​​‌​​‌‌​‌​‌​​‌‌​​​​​​‌‌​‌​​​‌‌​​‌​​​​‌‌‌​​‌​​‌‌‌​​​​​‌‌​‌‌​​​‌‌‌​​​​‌‌​​​‌‌​​‌‌​​‌​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​​​​‌​‌‌​‌​​‌​‌‌​​‌​​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​​‌​‌​‌‌​​‌​‌​​‌‌‌​​‌​‌‌​​‌​‌​​‌‌​‌‌‌​‌‌​​​​‌​​‌‌​​​​​​‌‌​‌‌‌​​‌​‌‌​‌​‌‌​​​​‌​​‌‌​‌‌​​​‌‌‌​​​​‌‌​​‌​‌​​‌​‌‌​‌​​‌‌​‌​​​‌‌​​‌​‌​‌‌​​​‌‌​‌‌​​​‌​​​‌​‌‌​‌​‌‌​​​​‌​​‌‌​​​​​‌‌​​​‌​​‌‌​​‌‌​​​‌​‌‌​‌​‌‌​​‌​​​​‌‌​‌‌‌​‌‌​​​​‌​‌‌​​​​‌​​‌‌​‌​​​​‌‌‌​​​​‌‌​​​​‌​‌‌​​​​‌​​‌‌​​‌​​‌‌​​‌​‌​​‌‌​​‌‌​‌‌​​‌​‌​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​‌‌​‌​‌‌​‌‌‌‌​‌‌​​‌​​​‌‌​​‌​‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​‌‌​‌​‌‌​​​​‌​‌‌‌​​‌‌​‌‌​‌​‌‌​‌‌​​‌​‌​‌‌​​‌​​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌‌​‌​​​‌‌‌​​‌‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​​‌‌​​‌​​​‌‌​​​​​​‌‌​​‌​​​‌‌​‌‌​​​‌​‌‌​‌​​‌‌​​​​​​‌‌​‌‌​​​‌​‌‌​‌​​‌‌​​​​​​‌‌​​​‌​‌​‌​‌​​​​‌‌​​​‌​​‌‌​‌‌​​​‌‌‌​‌​​​‌‌​​​​​​‌‌​​​​​​‌‌‌​‌​​​‌‌​​​​​​‌‌​‌​​​​‌​‌‌‌​​​‌‌​​‌‌​​‌‌​‌​​​​‌‌‌​​​​‌​‌‌​‌​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​​​‌‌​‌‌‌​​‌‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​​‌‌​​​‌​‌‌​‌​‌‌​​‌‌​‌‌‌​‌‌‌​​​‌​​‌‌​‌​‌​‌‌‌​​​‌​‌‌‌​​‌​​​‌​​​‌​​‌‌‌‌‌​‌⁠⁣⁠" data-download-trace="head-meta"></head>
+<body>
+
+<div class="download-mask-shell"><div class="container" data-stage="main" data-stage-width="960" data-stage-height="660" data-render-kind="svg" data-mask-stage-root="true" style="position: relative; overflow: hidden;">
+    <div class="texture-overlay"></div>
+    
+    <!-- SVG 绘图核心区 -->
+    <svg id="mainSVG" width="100%" height="100%" viewBox="0 0 960 660" style="position: relative; z-index: 1;">
+        <defs>
+            <!-- 教学重点：正增长区渐变 (红) -->
+            <linearGradient id="popAreaPosGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#E63946" stop-opacity="0.25"></stop>
+                <stop offset="100%" stop-color="#E63946" stop-opacity="0.0"></stop>
+            </linearGradient>
+
+            <!-- 教学重点：负增长区渐变 (蓝，用于死亡交叉后) -->
+            <linearGradient id="popAreaNegGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1E88E5" stop-opacity="0.3"></stop>
+                <stop offset="100%" stop-color="#1E88E5" stop-opacity="0.0"></stop>
+            </linearGradient>
+            
+            <linearGradient id="urbAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1E88E5" stop-opacity="0.25"></stop>
+                <stop offset="100%" stop-color="#1E88E5" stop-opacity="0.0"></stop>
+            </linearGradient>
+
+            <linearGradient id="stageGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="rgba(241, 243, 245, 0.6)"></stop>
+                <stop offset="100%" stop-color="rgba(241, 243, 245, 0)"></stop>
+            </linearGradient>
+
+            <!-- 曲线阴影增强拟真度 -->
+            <filter id="line-shadow" x="-10%" y="-10%" width="120%" height="120%">
+                <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000000" flood-opacity="0.1"></feDropShadow>
+            </filter>
+        </defs>
+
+        <!-- ================= 模式A：人口增长模式 (Population) ================= -->
+        <g id="layer-population">
+            <!-- 阶段背景色块与柔和分割线 -->
+            <rect x="80" y="80" width="100" height="480" fill="url(#stageGrad)"></rect>
+            <text x="130" y="320" class="stage-bg-text" text-anchor="middle">原始型</text>
+            <line x1="180" y1="80" x2="180" y2="560" stroke="#ced4da" stroke-width="1.5" stroke-dasharray="6,4"></line>
+
+            <rect x="180" y="80" width="140" height="480" fill="transparent"></rect>
+            <text x="250" y="320" class="stage-bg-text" text-anchor="middle">传统型</text>
+            <line x1="320" y1="80" x2="320" y2="560" stroke="#ced4da" stroke-width="1.5" stroke-dasharray="6,4"></line>
+
+            <rect x="320" y="80" width="160" height="480" fill="url(#stageGrad)"></rect>
+            <text x="400" y="320" class="stage-bg-text" text-anchor="middle">过渡型</text>
+            <line x1="480" y1="80" x2="480" y2="560" stroke="#ced4da" stroke-width="1.5" stroke-dasharray="6,4"></line>
+
+            <rect x="480" y="80" width="120" height="480" fill="transparent"></rect>
+            <text x="540" y="320" class="stage-bg-text" text-anchor="middle">现代型</text>
+
+            <!-- 教学重点：人口零增长点常驻显示 -->
+            <g id="zero-growth-marker" style="display: none;">
+                <line id="zero-line" x1="0" y1="80" x2="0" y2="560" stroke="#1E88E5" stroke-width="2" stroke-dasharray="4,4" opacity="0.5"></line>
+                <rect id="zero-bg" x="-45" y="85" width="90" height="24" rx="4" fill="#e3f2fd" stroke="#1E88E5" stroke-width="1" opacity="0.9"></rect>
+                <text id="zero-text" x="0" y="102" class="highlight-text" text-anchor="middle">人口峰值点</text>
+            </g>
+
+            <!-- 坐标轴体系 -->
+            <line x1="80" y1="560" x2="620" y2="560" stroke="#343A40" stroke-width="2.5" stroke-linecap="round"></line>
+            <line x1="80" y1="90" x2="80" y2="560" stroke="#343A40" stroke-width="2.5" stroke-linecap="round"></line>
+            <text x="80" y="70" class="axis-title" text-anchor="middle">率 (‰)</text>
+            <text x="630" y="565" class="axis-title" text-anchor="start">时间</text>
+
+            <!-- Y轴刻度与辅助网格 -->
+            <g class="axis-text" text-anchor="end">
+                <text x="65" y="565">0</text>
+                <text x="65" y="449">10</text>
+                <text x="65" y="331">20</text>
+                <text x="65" y="213">30</text>
+                <text x="65" y="95">40</text>
+                
+                <line x1="80" y1="445" x2="600" y2="445" stroke="#e9ecef" stroke-width="1"></line>
+                <line x1="80" y1="327" x2="600" y2="327" stroke="#e9ecef" stroke-width="1"></line>
+                <line x1="80" y1="209" x2="600" y2="209" stroke="#e9ecef" stroke-width="1"></line>
+                
+                <line x1="75" y1="445" x2="80" y2="445" stroke="#343A40" stroke-width="1.5"></line>
+                <line x1="75" y1="327" x2="80" y2="327" stroke="#343A40" stroke-width="1.5"></line>
+                <line x1="75" y1="209" x2="80" y2="209" stroke="#343A40" stroke-width="1.5"></line>
+                <line x1="75" y1="91" x2="80" y2="91" stroke="#343A40" stroke-width="1.5"></line>
+            </g>
+
+            <!-- 动态分离的面积图 (正增长与负增长) -->
+            <path id="pop-area-pos" fill="url(#popAreaPosGrad)"></path>
+            <path id="pop-area-neg" fill="url(#popAreaNegGrad)"></path>
+
+            <!-- 平滑曲线：死亡率与出生率 -->
+            <path id="pop-dr-path" fill="none" stroke="#495057" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#line-shadow)"></path>
+            <path id="pop-br-path" fill="none" stroke="#E63946" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#line-shadow)"></path>
+            
+            <!-- 教学重点：动态自然增长率间距连线 -->
+            <line id="ng-connector" x1="0" y1="0" x2="0" y2="0" stroke="#E63946" stroke-width="2.5" stroke-dasharray="3,3" opacity="0.8"></line>
+
+            <!-- 交互标记点 -->
+            <circle id="marker-br" class="pulse-marker" cx="0" cy="0" r="6" fill="#ffffff" stroke="#E63946" stroke-width="3"></circle>
+            <circle id="marker-dr" class="pulse-marker" cx="0" cy="0" r="6" fill="#ffffff" stroke="#495057" stroke-width="3"></circle>
+        </g>
+
+        <!-- ================= 模式B：城市化进程 (Urbanization) ================= -->
+        <g id="layer-urbanization" style="display: none;">
+            <rect id="urb-bg-1" x="80" y="80" width="100" height="480" fill="url(#stageGrad)"></rect>
+            <text x="130" y="320" class="stage-bg-text" text-anchor="middle">初期阶段</text>
+            <line id="urb-line-1" x1="180" y1="80" x2="180" y2="560" stroke="#ced4da" stroke-width="1.5" stroke-dasharray="6,4"></line>
+
+            <rect id="urb-bg-2" x="180" y="80" width="200" height="480" fill="transparent"></rect>
+            <text x="280" y="320" class="stage-bg-text" text-anchor="middle">加速阶段</text>
+            <line id="urb-line-2" x1="380" y1="80" x2="380" y2="560" stroke="#ced4da" stroke-width="1.5" stroke-dasharray="6,4"></line>
+
+            <rect id="urb-bg-3" x="380" y="80" width="220" height="480" fill="url(#stageGrad)"></rect>
+            <text x="490" y="320" class="stage-bg-text" text-anchor="middle">后期阶段</text>
+
+            <line x1="80" y1="560" x2="620" y2="560" stroke="#343A40" stroke-width="2.5" stroke-linecap="round"></line>
+            <line x1="80" y1="90" x2="80" y2="560" stroke="#343A40" stroke-width="2.5" stroke-linecap="round"></line>
+            <text x="80" y="70" class="axis-title" text-anchor="middle">水平 (%)</text>
+            <text x="630" y="565" class="axis-title" text-anchor="start">时间</text>
+
+            <g class="axis-text" text-anchor="end">
+                <text x="65" y="565">0</text>
+                <text x="65" y="423">30</text>
+                <text x="65" y="235">70</text>
+                <text x="65" y="95">100</text>
+                
+                <line x1="80" y1="418" x2="620" y2="418" stroke="#1E88E5" stroke-width="1.5" stroke-dasharray="5,5" opacity="0.4"></line>
+                <text x="615" y="412" font-size="12px" fill="#1E88E5" font-weight="bold" opacity="0.6">加速起点 (30%)</text>
+                
+                <line x1="80" y1="230" x2="620" y2="230" stroke="#1E88E5" stroke-width="1.5" stroke-dasharray="5,5" opacity="0.4"></line>
+                <text x="615" y="224" font-size="12px" fill="#1E88E5" font-weight="bold" opacity="0.6">成熟起点 (70%)</text>
+                
+                <line x1="75" y1="418" x2="80" y2="418" stroke="#343A40" stroke-width="1.5"></line>
+                <line x1="75" y1="230" x2="80" y2="230" stroke="#343A40" stroke-width="1.5"></line>
+                <line x1="75" y1="91" x2="80" y2="91" stroke="#343A40" stroke-width="1.5"></line>
+            </g>
+
+            <path id="urb-area" fill="url(#urbAreaGrad)"></path>
+            <path id="urb-path" fill="none" stroke="#1E88E5" stroke-width="4.5" stroke-linecap="round" filter="url(#line-shadow)"></path>
+            
+            <circle id="marker-urb" class="pulse-marker" cx="0" cy="0" r="7" fill="#ffffff" stroke="#1E88E5" stroke-width="3.5"></circle>
+        </g>
+
+        <!-- 全局高精度时间指示线 (游标) -->
+        <g id="playhead" transform="translate(80, 0)">
+            <rect x="-15" y="70" width="30" height="500" fill="url(#stageGrad)" opacity="0.5"></rect>
+            <line x1="0" y1="70" x2="0" y2="570" stroke="#4CC9F0" stroke-width="2" stroke-dasharray="4,3"></line>
+            <polygon points="-7,70 7,70 0,78" fill="#4CC9F0"></polygon>
+            <polygon points="-7,570 7,570 0,562" fill="#4CC9F0"></polygon>
+            <circle cx="0" cy="560" r="4" fill="#ffffff" stroke="#4CC9F0" stroke-width="2"></circle>
+        </g>
+    </svg>
+
+    <!-- 右侧 HTML 面板 -->
+    <div class="dashboard">
+        <div class="board-title">
+            <span>地理动态演变模型</span>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab-btn active" onclick="switchMode('population')">人口转变 (阶段)</div>
+            <div class="tab-btn" onclick="switchMode('urbanization')">城市化 (S型)</div>
+        </div>
+
+        <!-- 人口模式数据卡片 -->
+        <div id="panel-population" class="data-card">
+            <div class="data-row">
+                <div class="data-label"><div class="color-dot" style="background:#E63946;"></div> 出生率</div>
+                <div class="data-value" id="val-br" style="color:#E63946;">0.0 ‰</div>
+            </div>
+            <div class="data-row">
+                <div class="data-label"><div class="color-dot" style="background:#495057;"></div> 死亡率</div>
+                <div class="data-value" id="val-dr" style="color:#495057;">0.0 ‰</div>
+            </div>
+            <!-- 加强自然增长率的容器展现 -->
+            <div class="data-row" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(0,0,0,0.1);">
+                <div class="data-label"><div class="color-dot" id="dot-ng" style="background:#E63946;"></div> 自然增长率 (差值)</div>
+                <div class="data-value" id="val-ng">0.0 ‰</div>
+            </div>
+        </div>
+
+        <!-- 城市化模式数据卡片 -->
+        <div id="panel-urbanization" class="data-card" style="display: none;">
+            <div class="data-row">
+                <div class="data-label"><div class="color-dot" style="background:#1E88E5;"></div> 城市化水平</div>
+                <div class="data-value" id="val-urb" style="color:#1E88E5;">0.0 %</div>
+            </div>
+            <div class="data-row">
+                <div class="data-label">发展速度特征</div>
+                <div class="data-value" id="val-speed" style="font-size: 15px; font-weight: 600; color: #495057;">缓慢</div>
+            </div>
+            <div class="data-row" style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e9ecef;">
+                <div class="data-label">常见地理现象</div>
+                <div class="data-value" id="val-phenom" style="font-size: 13px; font-weight: normal; color: #868e96;">-</div>
+            </div>
+        </div>
+
+        <!-- 阶段动态解说区 -->
+        <div class="stage-desc">
+            <div class="stage-title" id="stage-title">阶段加载中...</div>
+            <div id="stage-text">模型解说内容将随时间线动态更新。</div>
+        </div>
+
+        <!-- 底部控制区 -->
+        <div class="control-area">
+            <div class="slider-container">
+                <span style="font-size: 12px; font-weight: 600; color: #868e96;">时序</span>
+                <input type="range" id="timeSlider" min="0" max="520" value="0">
+            </div>
+        </div>
+    </div>
+
+    <!-- 弱提示：阻断控制 -->
+    <div class="pause-tip">
+        教学演示控制：按 <span class="key-btn">Space 空格键</span> 暂停/恢复
+    </div>
+
+<div data-mask-overlay="true"></div></div><div class="download-mask-toolbar" data-mask-toolbar-root="true">
+    <div class="download-mask-controls">
+      <div class="download-mask-title">遮挡</div>
+      <button type="button" class="html-btn btn-add" onclick="addMask()" title="增加遮罩">
+        <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"></path></svg>
+      </button>
+      <button type="button" id="downloadMaskToggleBtn" class="html-btn btn-toggle" onclick="toggleMasksVisibility()" title="显示/隐藏遮罩">
+        <svg class="btn-icon icon-eye-open" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M12 5c-7 0-11 7-11 7s4 7 11 7 11-7 11-7-4-7-11-7zM12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM12 11a1 1 0 1 1 0 2a1 1 0 0 1 0-2z"></path>
+        </svg>
+        <svg class="btn-icon icon-eye-closed" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M12 5c-7 0-11 7-11 7s4 7 11 7 11-7 11-7-4-7-11-7zM12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM12 11a1 1 0 1 1 0 2a1 1 0 0 1 0-2z"></path>
+          <path d="M4 3L3 4l17 17 1-1L4 3z"></path>
+        </svg>
+      </button>
+      <button type="button" class="html-btn btn-clear" onclick="clearMasks()" title="清空遮罩">
+        <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.36,2.72l1.42,1.42l-5.72,5.71c1.07,1.54,1.22,3.39,0.32,4.59l-6.32-6.32c1.2-0.9,3.05-0.75,4.59,0.32L19.36,2.72z M5.93,17.57c-2.01-2.01-3.24-4.41-3.58-6.65l4.88-2.09l7.44,7.44l-2.09,4.88C10.34,20.81,7.94,19.58,5.93,17.57z M3.63,21.93l-1.63-1.63l4.09-4.09l1.61,1.61L3.63,21.93z"></path></svg>
+      </button>
+    <button type="button" class="html-btn btn-toggle" data-svgzhenli-pause-btn="true" data-svgzhenli-pause-mode="running" title="暂停/恢复动画" aria-label="暂停或恢复动画">
+  <svg class="btn-icon icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"></path></svg>
+  <svg class="btn-icon icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+</button></div>
+  </div></div>
+
+<script>
+/**
+ * 高中地理 SVG 数据生成与动画引擎 (极致教学优化版)
+ * - 修正了面积着色逻辑，精准分离正负增长区
+ * - 新增自然增长率间距可视化连线
+ */
+
+const config = {
+    chartX: 80,
+    chartY: 560,
+    chartWidth: 520,
+    chartHeight: 470,
+    dataLen: 520,
+    maxPopRate: 40,
+    maxUrbRate: 100
+};
+
+let state = {
+    mode: 'population', 
+    time: 0,            
+    isPlaying: true,
+    animId: null,
+    popZeroGrowthIndex: -1 // 精确定位死亡交叉点
+};
+
+const dataPop = [];
+const dataUrb = [];
+
+const textLib = {
+    pop: [
+        { title: "原始型 (高高低)", text: "生产力水平极低，抵御疾病和自然灾害能力差。表现为极高的出生率和极高的死亡率，人口自然增长率极低，总人口规模小且增长缓慢。" },
+        { title: "传统型 (高低高)", text: "工业化初期，医疗条件改善导致死亡率“断崖式”下降；但传统多子多福生育观未变，出生率仍居高不下。自然增长率剧增，人口规模急剧膨胀。" },
+        { title: "过渡型 (高低高)", text: "社会经济与教育水平提升，生育观念转变，出生率开始快速下降。死亡率维持低位。自然增长率逐渐收缩，人口老龄化初显端倪。" },
+        { title: "现代型 (低低低)", text: "多见于发达国家。出生率降至极低，甚至低于因老龄化而微弱反弹的死亡率。跨过【人口零增长点】后，出现显著的“人口负增长”与收缩现象。" }
+    ],
+    urb: [
+        { title: "初期阶段 (<30%)", speed: "缓慢", phenom: "城市规模小，分布分散", text: "对应工业化前期，农业经济为主导。城市化水平通常低于30%，发展速度缓慢，大量劳动力仍滞留于第一产业。" },
+        { title: "加速阶段 (30%~70%)", speed: "迅猛", phenom: "郊区城市化、城市病", text: "工业化起飞，大量农村剩余劳动力向第二、三产业转移。城市化呈加速态势，市区易出现交通拥挤、环境恶化等“城市病”，后期出现郊区城市化现象。" },
+        { title: "后期阶段 (>70%)", speed: "趋缓/停滞", phenom: "逆城市化", text: "进入后工业社会，第三产业成为主导。城市化水平极高（>70%）且趋于饱和稳定。中心城区可能出现衰退，人口向环境更好的乡村回流，即“逆城市化”。" }
+    ]
+};
+
+function cosInterp(y1, y2, mu) {
+    return y1 + (y2 - y1) * (1 - Math.cos(mu * Math.PI)) / 2;
+}
+
+function mapY(value, maxVal) {
+    return config.chartY - (value / maxVal) * config.chartHeight;
+}
+
+function generateData() {
+    let stageUrb1_X = 0;
+    let stageUrb2_X = 0;
+
+    for (let x = 0; x <= config.dataLen; x++) {
+        let t = x / config.dataLen;
+
+        // 人口数据生成
+        let br, dr;
+        let noiseStr = Math.sin(t * 80) * 0.7 + Math.sin(t * 180) * 0.3;
+        let noiseWeak = Math.sin(t * 60) * 0.3;
+
+        if (x < 100) br = 37 + noiseStr;
+        else if (x < 240) br = 37 + noiseWeak;
+        else if (x < 400) br = cosInterp(37, 10, (x - 240) / 160);
+        else br = 10 - (x - 400) / 120 * 1.5 + noiseWeak; 
+
+        if (x < 100) dr = 35 + noiseStr * 1.8;
+        else if (x < 240) dr = cosInterp(35, 11, (x - 100) / 140);
+        else if (x < 400) dr = 11 + Math.sin(x*0.1)*0.2;
+        else dr = 11 + Math.pow((x - 400) / 120, 2) * 3.5; // 末端老龄化反弹
+
+        br = Math.max(5, Math.min(40, br));
+        dr = Math.max(5, Math.min(40, dr));
+        let ng = br - dr;
+        
+        // 精准捕捉死亡交叉点 (零增长)
+        if (state.popZeroGrowthIndex === -1 && x > 400 && dr >= br) {
+            state.popZeroGrowthIndex = x;
+        }
+
+        dataPop.push({ br, dr, ng, yBr: mapY(br, config.maxPopRate), yDr: mapY(dr, config.maxPopRate) });
+
+        // 城市化数据生成
+        let u = 85 / (1 + Math.exp(-12 * (t - 0.5))) + 8;
+        
+        if (u >= 30 && stageUrb1_X === 0) stageUrb1_X = x;
+        if (u >= 70 && stageUrb2_X === 0) stageUrb2_X = x;
+
+        dataUrb.push({ u, yU: mapY(u, config.maxUrbRate) });
+    }
+
+    // 更新UI背景块
+    document.getElementById('urb-bg-1').setAttribute('width', stageUrb1_X);
+    document.getElementById('urb-line-1').setAttribute('x1', stageUrb1_X + config.chartX);
+    document.getElementById('urb-line-1').setAttribute('x2', stageUrb1_X + config.chartX);
+    
+    document.getElementById('urb-bg-2').setAttribute('x', stageUrb1_X + config.chartX);
+    document.getElementById('urb-bg-2').setAttribute('width', stageUrb2_X - stageUrb1_X);
+    document.getElementById('urb-line-2').setAttribute('x1', stageUrb2_X + config.chartX);
+    document.getElementById('urb-line-2').setAttribute('x2', stageUrb2_X + config.chartX);
+
+    document.getElementById('urb-bg-3').setAttribute('x', stageUrb2_X + config.chartX);
+    document.getElementById('urb-bg-3').setAttribute('width', config.dataLen - stageUrb2_X);
+}
+
+function drawStaticPaths() {
+    let pathBr = `M ${config.chartX} ${dataPop[0].yBr}`;
+    let pathDr = `M ${config.chartX} ${dataPop[0].yDr}`;
+    
+    for (let x = 1; x <= config.dataLen; x++) {
+        let absX = x + config.chartX;
+        pathBr += ` L ${absX} ${dataPop[x].yBr}`;
+        pathDr += ` L ${absX} ${dataPop[x].yDr}`;
+    }
+
+    document.getElementById('pop-br-path').setAttribute('d', pathBr);
+    document.getElementById('pop-dr-path').setAttribute('d', pathDr);
+
+    // 教学优化核心：彻底分离 正增长区(红) 与 负增长区(蓝) 的面积着色
+    let crossX = state.popZeroGrowthIndex !== -1 ? state.popZeroGrowthIndex : config.dataLen;
+    
+    // 正增长闭合区域
+    let pathPos = `M ${config.chartX} ${dataPop[0].yBr}`;
+    for(let x=1; x<=crossX; x++) pathPos += ` L ${x + config.chartX} ${dataPop[x].yBr}`;
+    for(let x=crossX; x>=0; x--) pathPos += ` L ${x + config.chartX} ${dataPop[x].yDr}`;
+    pathPos += " Z";
+    document.getElementById('pop-area-pos').setAttribute('d', pathPos);
+
+    // 负增长闭合区域 (仅在出现交叉时绘制)
+    let pathNeg = "";
+    if (crossX < config.dataLen) {
+        pathNeg = `M ${crossX + config.chartX} ${dataPop[crossX].yBr}`;
+        for(let x=crossX+1; x<=config.dataLen; x++) pathNeg += ` L ${x + config.chartX} ${dataPop[x].yBr}`;
+        for(let x=config.dataLen; x>=crossX; x--) pathNeg += ` L ${x + config.chartX} ${dataPop[x].yDr}`;
+        pathNeg += " Z";
+    }
+    document.getElementById('pop-area-neg').setAttribute('d', pathNeg);
+
+    // 绘制并常驻“人口峰值点”基准线
+    if(crossX > 0 && crossX < config.dataLen) {
+        let zx = crossX + config.chartX;
+        let zgMarker = document.getElementById('zero-growth-marker');
+        zgMarker.style.display = 'block';
+        document.getElementById('zero-line').setAttribute('x1', zx);
+        document.getElementById('zero-line').setAttribute('x2', zx);
+        document.getElementById('zero-bg').setAttribute('x', zx - 45);
+        document.getElementById('zero-text').setAttribute('x', zx);
+    }
+
+    // 城市化绘制
+    let pathUrb = `M ${config.chartX} ${dataUrb[0].yU}`;
+    let pathAreaUrb = pathUrb;
+    for (let x = 1; x <= config.dataLen; x++) {
+        let absX = x + config.chartX;
+        pathUrb += ` L ${absX} ${dataUrb[x].yU}`;
+        pathAreaUrb += ` L ${absX} ${dataUrb[x].yU}`;
+    }
+    pathAreaUrb += ` L ${config.dataLen + config.chartX} ${config.chartY} L ${config.chartX} ${config.chartY} Z`;
+    
+    document.getElementById('urb-path').setAttribute('d', pathUrb);
+    document.getElementById('urb-area').setAttribute('d', pathAreaUrb);
+}
+
+function updateUI(timeX) {
+    document.getElementById('playhead').setAttribute('transform', `translate(${timeX + config.chartX}, 0)`);
+    document.getElementById('timeSlider').value = timeX;
+
+    if (state.mode === 'population') {
+        let d = dataPop[timeX];
+        
+        let mBr = document.getElementById('marker-br');
+        let mDr = document.getElementById('marker-dr');
+        let connector = document.getElementById('ng-connector');
+
+        mBr.setAttribute('cx', timeX + config.chartX); mBr.setAttribute('cy', d.yBr);
+        mDr.setAttribute('cx', timeX + config.chartX); mDr.setAttribute('cy', d.yDr);
+
+        // 更新动态垂直连线 (连接出生率和死亡率点)
+        connector.setAttribute('x1', timeX + config.chartX);
+        connector.setAttribute('x2', timeX + config.chartX);
+        connector.setAttribute('y1', d.yBr);
+        connector.setAttribute('y2', d.yDr);
+
+        document.getElementById('val-br').innerText = d.br.toFixed(1) + ' ‰';
+        document.getElementById('val-dr').innerText = d.dr.toFixed(1) + ' ‰';
+        
+        // 考点强化：自然增长率正负变色联动
+        let ngText = document.getElementById('val-ng');
+        let ngDot = document.getElementById('dot-ng');
+        ngText.innerText = (d.ng > 0 ? '+' : '') + d.ng.toFixed(1) + ' ‰';
+        
+        if (d.ng < 0) {
+            ngText.style.color = '#1E88E5'; // 负增长转蓝
+            ngDot.style.background = '#1E88E5';
+            connector.setAttribute('stroke', '#1E88E5');
+            mBr.setAttribute('r', '7'); mDr.setAttribute('r', '7'); 
+        } else {
+            ngText.style.color = '#E63946'; // 正增长红
+            ngDot.style.background = '#E63946';
+            connector.setAttribute('stroke', '#E63946');
+            mBr.setAttribute('r', '6'); mDr.setAttribute('r', '6');
+        }
+
+        let stageIdx = 0;
+        if (timeX < 100) stageIdx = 0;
+        else if (timeX < 240) stageIdx = 1;
+        else if (timeX < 400) stageIdx = 2;
+        else stageIdx = 3;
+
+        document.getElementById('stage-title').innerHTML = textLib.pop[stageIdx].title;
+        document.getElementById('stage-text').innerText = textLib.pop[stageIdx].text;
+
+    } else {
+        let d = dataUrb[timeX];
+        let mUrb = document.getElementById('marker-urb');
+        mUrb.setAttribute('cx', timeX + config.chartX); mUrb.setAttribute('cy', d.yU);
+
+        if ((d.u >= 29.5 && d.u <= 30.5) || (d.u >= 69.5 && d.u <= 70.5)) {
+            mUrb.setAttribute('r', '10');
+            mUrb.setAttribute('stroke-width', '5');
+        } else {
+            mUrb.setAttribute('r', '7');
+            mUrb.setAttribute('stroke-width', '3.5');
+        }
+
+        document.getElementById('val-urb').innerText = d.u.toFixed(1) + ' %';
+        
+        let stageIdx = 0;
+        if (d.u < 30) stageIdx = 0;
+        else if (d.u < 70) stageIdx = 1;
+        else stageIdx = 2;
+
+        document.getElementById('val-speed').innerText = textLib.urb[stageIdx].speed;
+        document.getElementById('val-phenom').innerText = textLib.urb[stageIdx].phenom;
+        document.getElementById('stage-title').innerHTML = textLib.urb[stageIdx].title;
+        document.getElementById('stage-text').innerText = textLib.urb[stageIdx].text;
+    }
+}
+
+function loop() {
+    if (state.isPlaying) {
+        state.time += 1.2; 
+        if (state.time > config.dataLen) state.time = 0;
+        updateUI(Math.floor(state.time));
+    }
+    state.animId = requestAnimationFrame(loop);
+}
+
+// 事件与初始化
+window.switchMode = function(targetMode) {
+    if(state.mode === targetMode) return;
+    state.mode = targetMode;
+    
+    document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+
+    document.getElementById('layer-population').style.display = targetMode === 'population' ? 'block' : 'none';
+    document.getElementById('layer-urbanization').style.display = targetMode === 'urbanization' ? 'block' : 'none';
+    
+    document.getElementById('panel-population').style.display = targetMode === 'population' ? 'block' : 'none';
+    document.getElementById('panel-urbanization').style.display = targetMode === 'urbanization' ? 'block' : 'none';
+
+    updateUI(Math.floor(state.time));
+};
+
+document.getElementById('timeSlider').addEventListener('input', function(e) {
+    state.isPlaying = false; 
+    state.time = parseInt(e.target.value);
+    updateUI(state.time);
+});
+
+document.addEventListener('keydown', function(e) {
+    if (e.code === 'Space') {
+        e.preventDefault(); 
+        state.isPlaying = !state.isPlaying;
+    }
+});
+
+function init() {
+    generateData();
+    drawStaticPaths();
+    updateUI(0);
+    loop();
+}
+
+window.onload = init;
+
+</script>
+
+<script>/* ================= 主画布通用遮罩逻辑 ================= */
+function getClientPoint_mask(event) {
+  if (event && event.touches && event.touches[0]) {
+    return { x: event.touches[0].clientX, y: event.touches[0].clientY };
+  }
+  if (event && event.changedTouches && event.changedTouches[0]) {
+    return { x: event.changedTouches[0].clientX, y: event.changedTouches[0].clientY };
+  }
+  return { x: event ? event.clientX : 0, y: event ? event.clientY : 0 };
+}
+function getMaskStage() {
+  return document.querySelector('[data-mask-stage-root="true"]');
+}
+function getMaskOverlay() {
+  const stage = getMaskStage();
+  return stage ? stage.querySelector('[data-mask-overlay="true"]') : null;
+}
+function getOverlayPoint_mask(event) {
+  const overlay = getMaskOverlay();
+  const rect = overlay ? overlay.getBoundingClientRect() : { left: 0, top: 0 };
+  const point = getClientPoint_mask(event);
+  return { x: point.x - rect.left, y: point.y - rect.top };
+}
+function clampMaskRect(rect, overlay) {
+  const maxW = Math.max(1, overlay ? overlay.clientWidth : 0);
+  const maxH = Math.max(1, overlay ? overlay.clientHeight : 0);
+  const next = {
+    left: Math.max(0, rect.left),
+    top: Math.max(0, rect.top),
+    width: Math.max(30, rect.width),
+    height: Math.max(30, rect.height)
+  };
+  if (next.left + next.width > maxW) next.left = Math.max(0, maxW - next.width);
+  if (next.top + next.height > maxH) next.top = Math.max(0, maxH - next.height);
+  next.width = Math.min(next.width, maxW);
+  next.height = Math.min(next.height, maxH);
+  return next;
+}
+function applyMaskRect(block, rect, overlay) {
+  const next = clampMaskRect(rect, overlay);
+  block.style.left = next.left + 'px';
+  block.style.top = next.top + 'px';
+  block.style.width = next.width + 'px';
+  block.style.height = next.height + 'px';
+}
+function createMaskBlock() {
+  const block = document.createElement('div');
+  block.className = 'download-mask-block';
+  const handle = document.createElement('div');
+  handle.className = 'download-mask-handle';
+  block.appendChild(handle);
+  bindMaskBlock(block, handle);
+  return block;
+}
+let maskCount = 0;
+function addMask() {
+  const overlay = getMaskOverlay();
+  if (!overlay) return;
+  maskCount += 1;
+  const offset = (maskCount % 8) * 18;
+  const width = Math.min(180, Math.max(120, Math.round((overlay.clientWidth || 960) * 0.18)));
+  const height = Math.min(100, Math.max(60, Math.round((overlay.clientHeight || 660) * 0.1)));
+  const block = createMaskBlock();
+  applyMaskRect(block, { left: 60 + offset, top: 60 + offset, width: width, height: height }, overlay);
+  overlay.appendChild(block);
+}
+function clearMasks() {
+  const overlay = getMaskOverlay();
+  if (overlay) overlay.innerHTML = '';
+  maskCount = 0;
+}
+let masksHidden = false;
+function setMasksHidden(hidden) {
+  const overlay = getMaskOverlay();
+  if (overlay) {
+    overlay.setAttribute('data-hidden', hidden ? 'true' : 'false');
+  }
+  masksHidden = !!hidden;
+  const btn = document.getElementById('downloadMaskToggleBtn');
+  if (btn) btn.setAttribute('data-state', masksHidden ? 'hidden' : 'visible');
+}
+function toggleMasksVisibility() {
+  setMasksHidden(!masksHidden);
+}
+function bindMaskBlock(block, handle) {
+  const startAction = function (event, mode) {
+    const overlay = getMaskOverlay();
+    if (!overlay) return;
+    if (event.cancelable) event.preventDefault();
+    event.stopPropagation();
+    const start = getOverlayPoint_mask(event);
+    const startLeft = parseFloat(block.style.left) || 0;
+    const startTop = parseFloat(block.style.top) || 0;
+    const startWidth = parseFloat(block.style.width) || 120;
+    const startHeight = parseFloat(block.style.height) || 60;
+
+    const moveHandler = function (moveEvent) {
+      if (moveEvent.cancelable) moveEvent.preventDefault();
+      const now = getOverlayPoint_mask(moveEvent);
+      const dx = now.x - start.x;
+      const dy = now.y - start.y;
+      if (mode === 'resize') {
+        applyMaskRect(block, {
+          left: startLeft,
+          top: startTop,
+          width: startWidth + dx,
+          height: startHeight + dy
+        }, overlay);
+      } else {
+        applyMaskRect(block, {
+          left: startLeft + dx,
+          top: startTop + dy,
+          width: startWidth,
+          height: startHeight
+        }, overlay);
+      }
+    };
+
+    const upHandler = function () {
+      document.removeEventListener('mousemove', moveHandler);
+      document.removeEventListener('mouseup', upHandler);
+      document.removeEventListener('touchmove', moveHandler);
+      document.removeEventListener('touchend', upHandler);
+      document.removeEventListener('touchcancel', upHandler);
+    };
+
+    document.addEventListener('mousemove', moveHandler);
+    document.addEventListener('mouseup', upHandler);
+    document.addEventListener('touchmove', moveHandler, { passive: false });
+    document.addEventListener('touchend', upHandler);
+    document.addEventListener('touchcancel', upHandler);
+  };
+
+  block.onmousedown = function (event) {
+    if (event.target === handle) return;
+    startAction(event, 'drag');
+  };
+  block.ontouchstart = function (event) {
+    if (event.target === handle) return;
+    startAction(event, 'drag');
+  };
+  handle.onmousedown = function (event) { startAction(event, 'resize'); };
+  handle.ontouchstart = function (event) { startAction(event, 'resize'); };
+}
+window.addEventListener('resize', function () {
+  const overlay = getMaskOverlay();
+  if (!overlay) return;
+  Array.from(overlay.querySelectorAll('.download-mask-block')).forEach(function (block) {
+    applyMaskRect(block, {
+      left: parseFloat(block.style.left) || 0,
+      top: parseFloat(block.style.top) || 0,
+      width: parseFloat(block.style.width) || 120,
+      height: parseFloat(block.style.height) || 60
+    }, overlay);
+  });
+});
+setMasksHidden(false);</script><script>/* ================= 暂停交互逻辑 ================= */
+(function () {
+  if (window.__svgzhenliPauseBridgeInstalled) return;
+  window.__svgzhenliPauseBridgeInstalled = true;
+
+  var PAUSE_BUTTON_ATTR = 'data-svgzhenli-pause-btn';
+  var PAUSE_MODE_ATTR = 'data-svgzhenli-pause-mode';
+  var pauseState = { paused: false, lastTapAt: 0, lastTapX: 0, lastTapY: 0, lastPointerType: '' };
+
+  function isIgnoredTarget(target) {
+    return !!(target && target.closest && target.closest('button,input,textarea,select,option,a,label,[' + PAUSE_BUTTON_ATTR + '="true"],[data-mask-toolbar-root="true"],.mask-controls-box,.download-mask-controls'));
+  }
+
+  function getPauseRoot() {
+    return document.querySelector('[data-mask-stage-root="true"]') ||
+      document.querySelector('.main-wrapper') ||
+      document.querySelector('.container') ||
+      document.getElementById('mainSVG') ||
+      document.querySelector('svg') ||
+      document.body;
+  }
+
+  function getSvgTargets() {
+    var root = getPauseRoot();
+    if (!root) return Array.from(document.querySelectorAll('svg'));
+    var svgs = root.matches && root.matches('svg') ? [root] : Array.from(root.querySelectorAll('svg'));
+    if (!svgs.length) {
+      var mainSvg = document.getElementById('mainSVG');
+      if (mainSvg) svgs = [mainSvg];
+    }
+    return svgs;
+  }
+
+  function getController() {
+    var controller = window.__svgzhenliPauseController;
+    if (!controller || typeof controller !== 'object') return null;
+    return controller;
+  }
+
+  function tryKnownRuntimeControls(paused) {
+    try {
+      if (typeof window.togglePlay === 'function') {
+        window.togglePlay();
+        return true;
+      }
+      if (typeof window.togglePause === 'function') {
+        window.togglePause();
+        return true;
+      }
+      if (paused && typeof window.pauseAnimation === 'function') {
+        window.pauseAnimation();
+        return true;
+      }
+      if (!paused && typeof window.resumeAnimation === 'function') {
+        window.resumeAnimation();
+        return true;
+      }
+      if (!paused && typeof window.playAnimation === 'function') {
+        window.playAnimation();
+        return true;
+      }
+      var btn = document.getElementById('btnToggle');
+      if (btn && typeof btn.click === 'function') {
+        btn.click();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function dispatchSpaceToggle() {
+    var target = document.activeElement && document.activeElement !== document.body
+      ? document.activeElement
+      : document.body;
+    ['keydown', 'keyup'].forEach(function (type) {
+      var evt = new KeyboardEvent(type, {
+        key: ' ',
+        code: 'Space',
+        keyCode: 32,
+        which: 32,
+        bubbles: true,
+        cancelable: true
+      });
+      document.dispatchEvent(evt);
+      window.dispatchEvent(evt);
+      if (target && target.dispatchEvent) target.dispatchEvent(evt);
+    });
+  }
+
+  function applyFallbackPause(paused) {
+    var html = document.documentElement;
+    var body = document.body;
+    if (html) html.classList.toggle('svgzhenli-paused', !!paused);
+    if (body) body.classList.toggle('svgzhenli-paused', !!paused);
+
+    getSvgTargets().forEach(function (svg) {
+      if (!svg) return;
+      try {
+        if (paused && typeof svg.pauseAnimations === 'function') {
+          svg.pauseAnimations();
+        }
+        if (!paused && typeof svg.unpauseAnimations === 'function') {
+          svg.unpauseAnimations();
+        }
+      } catch (_) {}
+    });
+  }
+
+  function syncPauseButtons() {
+    Array.from(document.querySelectorAll('[' + PAUSE_BUTTON_ATTR + '="true"]')).forEach(function (btn) {
+      btn.setAttribute(PAUSE_MODE_ATTR, pauseState.paused ? 'paused' : 'running');
+      btn.setAttribute('title', pauseState.paused ? '恢复动画' : '暂停动画');
+      btn.setAttribute('aria-label', pauseState.paused ? '恢复动画' : '暂停动画');
+    });
+  }
+
+  function setPaused(nextPaused) {
+    var paused = !!nextPaused;
+    var controller = getController();
+    var handled = false;
+
+    if (controller) {
+      try {
+        if (paused && typeof controller.pause === 'function') {
+          controller.pause();
+          handled = true;
+        } else if (!paused && typeof controller.resume === 'function') {
+          controller.resume();
+          handled = true;
+        } else if (typeof controller.toggle === 'function') {
+          controller.toggle();
+          handled = true;
+        }
+      } catch (_) {}
+    }
+
+    if (!handled) {
+      handled = tryKnownRuntimeControls(paused);
+    }
+
+    if (!handled) {
+      dispatchSpaceToggle();
+    }
+
+    applyFallbackPause(paused);
+    pauseState.paused = paused;
+    syncPauseButtons();
+  }
+
+  function togglePaused() {
+    setPaused(!pauseState.paused);
+  }
+
+  function isInsidePauseSurface(target) {
+    var root = getPauseRoot();
+    if (!root || !target) return false;
+    if (root === document.body || root === document.documentElement) return true;
+    return !!(root.contains && root.contains(target));
+  }
+
+  function handleDoubleTap(event) {
+    if (!event || !isInsidePauseSurface(event.target) || isIgnoredTarget(event.target)) return;
+    var point = event.changedTouches && event.changedTouches[0]
+      ? event.changedTouches[0]
+      : event;
+    var pointerType = event.pointerType || (event.changedTouches ? 'touch' : 'mouse');
+    var now = Date.now();
+    var dx = Math.abs((point.clientX || 0) - pauseState.lastTapX);
+    var dy = Math.abs((point.clientY || 0) - pauseState.lastTapY);
+    var samePointerFamily = !pauseState.lastPointerType || pauseState.lastPointerType === pointerType;
+    if (samePointerFamily && now - pauseState.lastTapAt <= 360 && dx <= 36 && dy <= 36) {
+      pauseState.lastTapAt = 0;
+      pauseState.lastPointerType = '';
+      togglePaused();
+      return;
+    }
+    pauseState.lastTapAt = now;
+    pauseState.lastTapX = point.clientX || 0;
+    pauseState.lastTapY = point.clientY || 0;
+    pauseState.lastPointerType = pointerType;
+  }
+
+  function bindPauseSurface() {
+    if (document.__svgzhenliPauseBound) return;
+    document.__svgzhenliPauseBound = true;
+    document.addEventListener('dblclick', function (event) {
+      if (!isInsidePauseSurface(event.target) || isIgnoredTarget(event.target)) return;
+      event.preventDefault();
+      togglePaused();
+    }, true);
+    document.addEventListener('pointerup', handleDoubleTap, true);
+  }
+
+  function bindPauseButtons() {
+    Array.from(document.querySelectorAll('[' + PAUSE_BUTTON_ATTR + '="true"]')).forEach(function (btn) {
+      if (btn.__svgzhenliPauseBound) return;
+      btn.__svgzhenliPauseBound = true;
+      btn.addEventListener('click', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        togglePaused();
+      });
+    });
+  }
+
+  function init() {
+    bindPauseSurface();
+    bindPauseButtons();
+    syncPauseButtons();
+  }
+
+  window.__svgzhenliPauseBridge = {
+    toggle: togglePaused,
+    pause: function () { setPaused(true); },
+    resume: function () { setPaused(false); },
+    isPaused: function () { return !!pauseState.paused; }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+  window.addEventListener('load', init);
+  setTimeout(init, 0);
+  setTimeout(init, 600);
+})();
+</script><div data-download-watermark="true" style="position: fixed; right: 10px; bottom: 10px; font-size: 11px; color: rgb(255, 255, 255); background: rgba(0, 0, 0, 0.4); padding: 3px 10px; border-radius: 20px; pointer-events: none; z-index: 99999; font-family: sans-serif; font-weight: 500; -webkit-font-smoothing: antialiased; letter-spacing: 0.2px;">帧理SVG:www.svgzhenli.top</div><span data-download-trace="watermark-nearby" aria-hidden="true" style="position: absolute !important; width: 0px !important; height: 0px !important; overflow: hidden !important; opacity: 0 !important; pointer-events: none !important; user-select: none !important;">⁠⁢⁠​‌‌‌‌​‌‌​​‌​​​‌​​‌‌‌​‌‌​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌‌‌​‌​​​‌‌​​​‌​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌‌​‌​‌​‌‌​‌​​‌​‌‌​​‌​​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​​‌​​​‌‌​​​‌‌​‌‌​​‌​​​​‌‌​​‌​​​‌‌​‌​‌​​‌‌​​‌​​‌‌​​​‌‌​​‌‌‌​​‌​​‌​‌‌​‌​‌‌​​​​‌​‌‌​​​‌​​​‌‌​‌​​​‌‌​​​‌‌​​‌​‌‌​‌​​‌‌​‌​​​‌‌​​​‌​​​‌‌​​‌​​​‌‌​​‌​​​‌​‌‌​‌​​‌‌‌​​​​​‌‌​‌​​​​‌‌​​​‌​​‌‌​​​​​​‌​‌‌​‌​​‌‌​‌‌​​​‌‌‌​​‌​​‌‌​‌​‌​​‌‌​​​​​​‌‌​‌​​​‌‌​​‌​​​​‌‌‌​​‌​​‌‌‌​​​​​‌‌​‌‌​​​‌‌‌​​​​‌‌​​​‌‌​​‌‌​​‌​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​​​​‌​‌‌​‌​​‌​‌‌​​‌​​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​​‌​‌​‌‌​​‌​‌​​‌‌‌​​‌​‌‌​​‌​‌​​‌‌​‌‌‌​‌‌​​​​‌​​‌‌​​​​​​‌‌​‌‌‌​​‌​‌‌​‌​‌‌​​​​‌​​‌‌​‌‌​​​‌‌‌​​​​‌‌​​‌​‌​​‌​‌‌​‌​​‌‌​‌​​​‌‌​​‌​‌​‌‌​​​‌‌​‌‌​​​‌​​​‌​‌‌​‌​‌‌​​​​‌​​‌‌​​​​​‌‌​​​‌​​‌‌​​‌‌​​​‌​‌‌​‌​‌‌​​‌​​​​‌‌​‌‌‌​‌‌​​​​‌​‌‌​​​​‌​​‌‌​‌​​​​‌‌‌​​​​‌‌​​​​‌​‌‌​​​​‌​​‌‌​​‌​​‌‌​​‌​‌​​‌‌​​‌‌​‌‌​​‌​‌​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​‌‌​‌​‌‌​‌‌‌‌​‌‌​​‌​​​‌‌​​‌​‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​‌‌​‌​‌‌​​​​‌​‌‌‌​​‌‌​‌‌​‌​‌‌​‌‌​​‌​‌​‌‌​​‌​​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌‌​‌​​​‌‌‌​​‌‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​​‌‌​​‌​​​‌‌​​​​​​‌‌​​‌​​​‌‌​‌‌​​​‌​‌‌​‌​​‌‌​​​​​​‌‌​‌‌​​​‌​‌‌​‌​​‌‌​​​​​​‌‌​​​‌​‌​‌​‌​​​​‌‌​​​‌​​‌‌​‌‌​​​‌‌‌​‌​​​‌‌​​​​​​‌‌​​​​​​‌‌‌​‌​​​‌‌​​​​​​‌‌​‌​​​​‌​‌‌‌​​​‌‌​​‌‌​​‌‌​‌​​​​‌‌‌​​​​‌​‌‌​‌​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​​​‌‌​‌‌‌​​‌‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​​‌‌​​​‌​‌‌​‌​‌‌​​‌‌​‌‌‌​‌‌‌​​​‌​​‌‌​‌​‌​‌‌‌​​​‌​‌‌‌​​‌​​​‌​​​‌​​‌‌‌‌‌​‌⁠⁣⁠</span><span data-download-trace="body-tail" aria-hidden="true" style="position: absolute !important; width: 0px !important; height: 0px !important; overflow: hidden !important; opacity: 0 !important; pointer-events: none !important; user-select: none !important;">⁠⁢⁠​‌‌‌‌​‌‌​​‌​​​‌​​‌‌‌​‌‌​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌‌‌​‌​​​‌‌​​​‌​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌‌​‌​‌​‌‌​‌​​‌​‌‌​​‌​​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​​‌​​​‌‌​​​‌‌​‌‌​​‌​​​​‌‌​​‌​​​‌‌​‌​‌​​‌‌​​‌​​‌‌​​​‌‌​​‌‌‌​​‌​​‌​‌‌​‌​‌‌​​​​‌​‌‌​​​‌​​​‌‌​‌​​​‌‌​​​‌‌​​‌​‌‌​‌​​‌‌​‌​​​‌‌​​​‌​​​‌‌​​‌​​​‌‌​​‌​​​‌​‌‌​‌​​‌‌‌​​​​​‌‌​‌​​​​‌‌​​​‌​​‌‌​​​​​​‌​‌‌​‌​​‌‌​‌‌​​​‌‌‌​​‌​​‌‌​‌​‌​​‌‌​​​​​​‌‌​‌​​​‌‌​​‌​​​​‌‌‌​​‌​​‌‌‌​​​​​‌‌​‌‌​​​‌‌‌​​​​‌‌​​​‌‌​​‌‌​​‌​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​​​​‌​‌‌​‌​​‌​‌‌​​‌​​​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​​‌​‌​‌‌​​‌​‌​​‌‌‌​​‌​‌‌​​‌​‌​​‌‌​‌‌‌​‌‌​​​​‌​​‌‌​​​​​​‌‌​‌‌‌​​‌​‌‌​‌​‌‌​​​​‌​​‌‌​‌‌​​​‌‌‌​​​​‌‌​​‌​‌​​‌​‌‌​‌​​‌‌​‌​​​‌‌​​‌​‌​‌‌​​​‌‌​‌‌​​​‌​​​‌​‌‌​‌​‌‌​​​​‌​​‌‌​​​​​‌‌​​​‌​​‌‌​​‌‌​​​‌​‌‌​‌​‌‌​​‌​​​​‌‌​‌‌‌​‌‌​​​​‌​‌‌​​​​‌​​‌‌​‌​​​​‌‌‌​​​​‌‌​​​​‌​‌‌​​​​‌​​‌‌​​‌​​‌‌​​‌​‌​​‌‌​​‌‌​‌‌​​‌​‌​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​‌‌​‌​‌‌​‌‌‌‌​‌‌​​‌​​​‌‌​​‌​‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​‌‌​‌‌​‌​‌‌​​​​‌​‌‌‌​​‌‌​‌‌​‌​‌‌​‌‌​​‌​‌​‌‌​​‌​​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌‌​‌​​​‌‌‌​​‌‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​​‌‌​​‌​​​‌‌​​​​​​‌‌​​‌​​​‌‌​‌‌​​​‌​‌‌​‌​​‌‌​​​​​​‌‌​‌‌​​​‌​‌‌​‌​​‌‌​​​​​​‌‌​​​‌​‌​‌​‌​​​​‌‌​​​‌​​‌‌​‌‌​​​‌‌‌​‌​​​‌‌​​​​​​‌‌​​​​​​‌‌‌​‌​​​‌‌​​​​​​‌‌​‌​​​​‌​‌‌‌​​​‌‌​​‌‌​​‌‌​‌​​​​‌‌‌​​​​‌​‌‌​‌​​​‌​​​‌​​​‌​‌‌​​​​‌​​​‌​​‌‌​​​‌‌​‌‌‌​​‌‌​​‌​​​‌​​​‌‌‌​‌​​​‌​​​‌​​​‌‌​​​‌​‌‌​‌​‌‌​​‌‌​‌‌‌​‌‌‌​​​‌​​‌‌​‌​‌​‌‌‌​​​‌​‌‌‌​​‌​​​‌​​​‌​​‌‌‌‌‌​‌⁠⁣⁠</span></body></html>
